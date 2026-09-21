@@ -9,7 +9,10 @@
 
 source("data_cleaning.R")
 
-make_static_plot(location_labels[6])
+# Make a static plot of state-level coverage
+make_static_plot(location_labels[location_labels == my_state])
+
+
 
 
 

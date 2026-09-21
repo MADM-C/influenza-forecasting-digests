@@ -106,7 +106,7 @@ pivot_ensemble <- function(df) {
 
 # for loc in location_labels
 
-make_static_plot <- function(loc) {
+make_static_plot <- function(loc) { # add option for if the user selected metro areas to display?
   
   #act_loc <- actual |> filter(location_label == loc)
   act_loc <- actual |> filter(location_label == loc, , target_end_date < reference_date) # USING FOR TESTING!!!!
