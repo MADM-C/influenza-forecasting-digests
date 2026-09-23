@@ -11,11 +11,11 @@
 # ========================= 
 
 # ----- Source Scripts -----
-source("config.R")
-message("Configurations Set.")
-
-source("functions_packages.R")
+source("01_functions_packages.R")
 message("Functions and Packages loaded.")
+
+source("02_config.R")
+message("Configurations Set.")
 
 # ----- Pull Location Information -----
 
@@ -59,4 +59,3 @@ actual <- getURL(latest_data_url) |>
   mutate(target_end_date = as.Date(target_end_date))
 
 message(paste0("Actual and historical data extracted for ", my_state, "."))
-

@@ -8,11 +8,19 @@
 # ----- Load packages -----
 
 library(tidyverse)
-library(plotly)
 library(htmltools)
 library(RCurl)
+library(googlesheets4)
+library(janitor)
+library(gargle)
 
-# ----- Functions for Data Extraction -----
+
+# ----- Functions for Email List Digest Configuration ----
+# assign a my_state value and my_metros value
+
+
+
+# ----- Functions for MetroCast Data Extraction -----
 
 # Get reference date for current ensemble mean, based on current date
 
@@ -123,15 +131,15 @@ ens_loc <- ens_loc |>
     "<b>Week ending: ", format(target_end_date, "%b %d, %Y"), "</b><br>",
     "Forecast issued: ", format(reference_date, "%b %d, %Y"), "<br>",
     "Median: ", round(q50, 2), "%<br>",
-    "95% Interval: [", round(q2.5, 2), "%, ", round(q97.5, 2), "%]"
+    "50% Interval: [", round(q25, 2), "%, ", round(q75, 2), "%]"
   ))
 
 ggplot() +
   geom_ribbon(
     data = ens_loc,
     aes(
-      x = target_end_date, ymin = q2.5, ymax = q97.5,
-      group = reference_date, fill = "95% Interval", text = tooltip
+      x = target_end_date, ymin = q25, ymax = q75,
+      group = reference_date, fill = "50% Interval", text = tooltip
     ),
     alpha = 0.12
   ) +
@@ -166,7 +174,7 @@ ggplot() +
                      values = c("Observed" = "#023743FF", "Ensemble Median" = "steelblue")
   ) +
   scale_fill_manual(NULL,
-                    values = c("95% Interval" = "steelblue")
+                    values = c("50% Interval" = "steelblue")
   ) +
   scale_x_date(
     limits = c(season_start, season_end),
@@ -175,7 +183,7 @@ ggplot() +
   scale_y_continuous(labels = scales::label_number(suffix = "%")) +
   labs(
     title = paste(
-      "Forecasts of Percentage of ED visits due to influenza in", loc, "as of", current_date),
+      "Forecasts of Percentage of ED visits due to influenza in", loc, "as of", format(reference_date, "%m/%d/%Y")),
     x = NULL,
     y = "Percentage of ED visits due to influenza"
   ) +
@@ -183,6 +191,7 @@ ggplot() +
   theme(
     axis.text.x = element_text(angle = 45, hjust = 1),
     plot.title = element_text(hjust = 0.5),
+    legend.position = "top",
     panel.grid.minor = element_blank()
   )
 }
@@ -197,5 +206,69 @@ format_legend_overlap <- function(my_plot) {
     }
   }
   return(my_plot)
+}
+
+# ----- Functions for MetroCast Hub Links ----
+
+# Pull the link to the metrocast site for reference date and location
+
+hub_forecast_link <- function(loc){
+  
+  # if location is uppercase, convert to lowercase
+  
+  if (grepl("^[[:upper:]]", loc)) {
+    my_loc <- str_to_lower(loc)
+  } else {
+    my_loc <- loc
+  }
+  link_to_hub <- str_c("https://reichlab.io/metrocast-dashboard/forecast.html?as_of=",reference_date,"&interval=50%25&target_var=Flu%20ED%20visits%20pct&xaxis_range=2025-08-01&xaxis_range=2026-07-01&model=epiENGAGE-ensemble_mean&location=",str_to_lower(my_loc))
+  
+  return(link_to_hub)
+  
+}
+
+# ----- Functions for Report Text -----
+
+# Functions to pull the median percent of ED visits due to flu and the 50% prediction interval (aka range)
+
+loc_current_week <- function(loc) {
+  ens_loc <- ensemble_wide |> filter(location_label == loc, target_end_date == reference_date)
+  median <- round(ens_loc$q50, 2)
+  range_lower <- round(ens_loc$q25,2)
+  range_upper <- round(ens_loc$q75,2)
+  return(paste0(median, " % ", "(range: ",range_lower,"-",range_upper,"%)"))
+}
+
+# Function to pull the latest actual data (1 week prior to reference date)
+loc_week_prior <- function(loc) {
+  act_loc <- actual |> filter(location_label == loc, , target_end_date == (reference_date - 7))
+  return(paste0(round(act_loc$observation, 2),"% (actual data on ", format(reference_date - 7, "%m/%d/%Y"),")"))
+}
+
+# Function to pull the predicted data (3 weeks after reference date)
+loc_4wk_outlook <- function(loc) {
+  ens_loc <- ensemble_wide |> filter(location_label == loc, , target_end_date == (reference_date + 21))
+  
+  median <- round(ens_loc$q50, 2)
+  range_lower <- round(ens_loc$q25, 2)
+  range_upper <- round(ens_loc$q75, 2)
+  
+  return(paste0(median," % ", "(range: ", range_lower,"-",range_upper,"%)"," by ",format(reference_date + 21, "%m/%d/%Y")))
+}
+
+# Function to describe the data trend from 1 week prior to 3 weeks ahead
+# Note: should implement some form of threshold for describing these changes - small percentages aren't always meaningfully different
+
+descriptor <- function(loc) {
+  act_loc <- actual |> filter(location_label == loc, , target_end_date == (reference_date - 7))
+  ens_loc <- ensemble_wide |> filter(location_label == loc, , target_end_date == (reference_date + 21))
+  
+  if (act_loc$observation > ens_loc$q50){
+    return("a decrease")
+  } else if (act_loc$observation < ens_loc$q50){
+    return("a increase")
+  } else {
+    return("no change") # don't know if this is necessarily the best thing to say
+  }
 }
 
