@@ -2,12 +2,12 @@
 #  --- Data Cleaning ---   #
 # ==========================
 
-# This script takes the data pulled by the data_extraction.R script and
+# This script takes the data pulled by the metrocast_data_extraction.R script and
 # cleans it so that it can be easily visualized and incorporated into a report
 
 # ----- Source Scripts ----- 
 
-source("03_data_extraction.R")
+source("03_metrocast_data_extraction.R")
 
 # ----- Create object with all location labels -----
 

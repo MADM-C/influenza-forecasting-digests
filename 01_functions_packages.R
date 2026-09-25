@@ -13,12 +13,7 @@ library(RCurl)
 library(googlesheets4)
 library(janitor)
 library(gargle)
-
-
-# ----- Functions for Email List Digest Configuration ----
-# assign a my_state value and my_metros value
-
-
+library(here)
 
 # ----- Functions for MetroCast Data Extraction -----
 
@@ -117,29 +112,15 @@ pivot_ensemble <- function(df) {
 make_static_plot <- function(loc) { # add option for if the user selected metro areas to display?
   
   #act_loc <- actual |> filter(location_label == loc)
-  act_loc <- actual |> filter(location_label == loc, , target_end_date < reference_date) # USING FOR TESTING!!!!
+  act_loc <- actual |> filter(location_label == loc, target_end_date < reference_date) # USING FOR TESTING!!!!
   ens_loc <- ensemble_wide |> filter(location_label == loc)
-
-act_loc <- act_loc |>
-  mutate(tooltip = paste0(
-    "<b>Week ending: ", format(target_end_date, "%b %d, %Y"), "</b><br>",
-    "Observed: ", round(observation, 2), "%"
-  ))
-
-ens_loc <- ens_loc |>
-  mutate(tooltip = paste0(
-    "<b>Week ending: ", format(target_end_date, "%b %d, %Y"), "</b><br>",
-    "Forecast issued: ", format(reference_date, "%b %d, %Y"), "<br>",
-    "Median: ", round(q50, 2), "%<br>",
-    "50% Interval: [", round(q25, 2), "%, ", round(q75, 2), "%]"
-  ))
 
 ggplot() +
   geom_ribbon(
     data = ens_loc,
     aes(
       x = target_end_date, ymin = q25, ymax = q75,
-      group = reference_date, fill = "50% Interval", text = tooltip
+      group = reference_date, fill = "50% Interval"
     ),
     alpha = 0.12
   ) +
@@ -147,26 +128,26 @@ ggplot() +
     data = ens_loc,
     aes(
       x = target_end_date, y = q50,
-      group = reference_date, color = "Ensemble Median", text = tooltip
+      group = reference_date, color = "Ensemble Median"
     ),
     linewidth = 0.65
   ) +
   geom_point(
     data = ens_loc,
     aes(x = target_end_date, y = q50,
-        group = reference_date, color = "Ensemble Median", text = tooltip)
+        group = reference_date, color = "Ensemble Median")
   )+
   geom_line(
     data = act_loc,
     aes(
       x = target_end_date, y = observation,
-      group = 1, color = "Observed", text = tooltip
+      group = 1, color = "Observed"
     ),
     linewidth = 1
   ) +
   geom_point(
     data = act_loc,
-    aes(x = target_end_date, y = observation, color = "Observed", text = tooltip),
+    aes(x = target_end_date, y = observation, color = "Observed"),
     size = 1.8
   ) +
   scale_color_manual(NULL,
@@ -196,17 +177,8 @@ ggplot() +
   )
 }
 
-# fix formatting for ggplotly legend
+# function to create plot with state + metro area overlay
 
-format_legend_overlap <- function(my_plot) {
-  for (i in 1:length(my_plot$x$data)) {
-    if (!is.null(my_plot$x$data[[i]]$name)) {
-      # Removes leading "(" and trailing ",1)" or ",1"
-      my_plot$x$data[[i]]$name <- gsub("^\\(|,\\d+\\)$", "", my_plot$x$data[[i]]$name)
-    }
-  }
-  return(my_plot)
-}
 
 # ----- Functions for MetroCast Hub Links ----
 

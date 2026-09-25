@@ -3,6 +3,11 @@ output:
   github_document: 
   html_preview: true
 params:
+  my_state: NULL
+  my_metros: NULL
+  current_date: NULL
+  season_start: NULL
+  season_end: NULL
 ---
 
 ```{r setup, include=FALSE}
@@ -14,7 +19,7 @@ knitr::opts_chunk$set(
 source("04_data_cleaning.R")
 ```
 
-<img src="www/madmc_logo.png" alt="MADMC Logo" width="300" style="padding: left; width: 300px; padding-top: 40px;"/>
+![](../../www/madmc_logo.png){width=300px style="padding: left; width: 300px; padding-top: 40px;"}
 
 ## Flu MetroCast Hub: Forecasting Digest for `r paste(format(reference_date, "%m/%d/%Y"))`
 
@@ -38,7 +43,7 @@ num_metros <- length(my_metros)
 
 if (!is.null(my_metros)) {
   for (i in 1:length(my_metros)) {
-
+    
     # print the location name
     loc_name <- actual |> filter(location == my_metros[i]) |> distinct(location_label) |> pull()
     cat(paste("<strong><u>",loc_name,"</u></strong>","\n\n"))
@@ -59,6 +64,8 @@ if (!is.null(my_metros)) {
               forecasted4wk),".","\n\n")
 
   }
+} else {
+  cat(paste("End of Report"))
 }
 
 ```

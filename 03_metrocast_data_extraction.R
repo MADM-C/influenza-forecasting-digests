@@ -1,6 +1,6 @@
-# ==========================
-# ---- Data Wrangling ---- #
-# ==========================
+# =====================================
+# ---- Metrocast Data Extraction ---- #
+# =====================================
 
 # This script pulls the latest ensemble forecasts from Flu MetroCast Hub for
 # the U.S. state of your choice (e.g., Minnesota) and that state's
@@ -8,21 +8,23 @@
 
 # This script cleans the data and loads relevant packages and any other data
 # needed for the digests.
+
 # ========================= 
 
-# ----- Source Scripts -----
-source("01_functions_packages.R")
-message("Functions and Packages loaded.")
+# ----- Save Parameters -----
 
-source("02_config.R")
-message("Configurations Set.")
+my_state <- params$my_state
+my_metros <- params$my_metros
+current_date <- params$current_date
+season_start <- params$season_start
+season_end <- params$season_end
 
 # ----- Pull Location Information -----
 
 # Read in list of locations included in metrocast forecasts
 my_locations <- getURL("https://raw.githubusercontent.com/reichlab/flu-metrocast/refs/heads/main/auxiliary-data/locations.csv") |> 
   read_csv() |> 
-  dplyr::filter(state == my_state) |> 
+  dplyr::filter(location %in% str_to_lower(my_state) | location %in% my_metros) |> 
   pull(location)
 
 # ----- Pull Forecast Ensemble -----
