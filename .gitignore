@@ -36,4 +36,5 @@ po/*~
 rsconnect/
 .secrets
 # Custom Reports
-output/email_reports/
+output/email_reports/*
+!output/email_reports/.gitkeep
