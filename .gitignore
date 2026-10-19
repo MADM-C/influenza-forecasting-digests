@@ -35,6 +35,7 @@ po/*~
 # RStudio Connect folder
 rsconnect/
 .secrets
-# Custom Reports
+# Output Folders
 output/email_reports/*
+!output/.gitkeep
 !output/email_reports/.gitkeep
