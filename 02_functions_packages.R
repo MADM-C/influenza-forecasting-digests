@@ -13,7 +13,8 @@ library(RCurl)
 library(googlesheets4)
 library(janitor)
 library(gargle)
-library(here)
+library(blastula)
+library(data.table)
 
 # ----- Functions for MetroCast Data Extraction -----
 
@@ -177,7 +178,75 @@ ggplot() +
   )
 }
 
-# function to create plot with state + metro area overlay
+# function to create plot for metro area only
+
+make_static_metro_plot <- function(loc) { # add option for if the user selected metro areas to display?
+  
+  #act_loc <- actual |> filter(location_label == loc)
+  act_loc <- actual |> filter(location_label == loc, target_end_date < reference_date) # USING FOR TESTING!!!!
+  ens_loc <- ensemble_wide |> filter(location_label == loc)
+  
+  ggplot() +
+    geom_ribbon(
+      data = ens_loc,
+      aes(
+        x = target_end_date, ymin = q25, ymax = q75,
+        group = reference_date, fill = "50% Interval"
+      ),
+      alpha = 0.12
+    ) +
+    geom_line(
+      data = ens_loc,
+      aes(
+        x = target_end_date, y = q50,
+        group = reference_date, color = "Ensemble Median"
+      ),
+      linewidth = 0.65
+    ) +
+    geom_point(
+      data = ens_loc,
+      aes(x = target_end_date, y = q50,
+          group = reference_date, color = "Ensemble Median")
+    )+
+    geom_line(
+      data = act_loc,
+      aes(
+        x = target_end_date, y = observation,
+        group = 1, color = "Observed"
+      ),
+      linewidth = 1
+    ) +
+    geom_point(
+      data = act_loc,
+      aes(x = target_end_date, y = observation, color = "Observed"),
+      size = 1.8
+    ) +
+    scale_color_manual(NULL,
+                       breaks = c("Observed", "Ensemble Median"),
+                       values = c("Observed" = "#023743FF", "Ensemble Median" = "steelblue")
+    ) +
+    scale_fill_manual(NULL,
+                      values = c("50% Interval" = "steelblue")
+    ) +
+    scale_x_date(
+      limits = c(season_start, season_end),
+      date_breaks = "1 month", date_labels = "%b %Y"
+    ) +
+    scale_y_continuous(labels = scales::label_number(suffix = "%")) +
+    labs(
+      title = paste(loc, "as of", format(reference_date, "%m/%d/%Y")),
+      x = NULL,
+      y = "Percentage of ED visits due to influenza"
+    ) +
+    theme_bw(base_size = 12) +
+    theme(
+      axis.text.x = element_text(angle = 45, hjust = 1),
+      plot.title = element_text(hjust = 0.5),
+      legend.position = "top",
+      panel.grid.minor = element_blank()
+    )
+}
+
 
 
 # ----- Functions for MetroCast Hub Links ----

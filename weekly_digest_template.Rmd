@@ -9,6 +9,11 @@ params:
   season_start: NULL
   season_end: NULL
 ---
+<style type = "text/css">
+  .main-container {max-width: 100%;}
+  .row {display: flex;}
+  .column {flex: 50%;}
+</style>
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(
@@ -19,7 +24,8 @@ knitr::opts_chunk$set(
 source("04_data_cleaning.R")
 ```
 
-![](../../www/madmc_logo.png){width=300px style="padding: left; width: 300px; padding-top: 40px;"}
+![](../../www/combo-logo.png)
+
 
 ## Flu MetroCast Hub: Forecasting Digest for `r paste(format(reference_date, "%m/%d/%Y"))`
 
@@ -27,18 +33,18 @@ source("04_data_cleaning.R")
 
 <center>[**`r paste(str_to_upper(my_state))` STATEWIDE FORECAST SUMMARY**]{.underline}</center>
 
-- **This week's [forecast](`r hub_forecast_link(my_state)`):** `r loc_current_week(location_labels[location_labels == my_state])` of ED visits are forecasted to be due to influenza this week.
-- **4-week outlook:** Models point to `r descriptor(location_labels[location_labels == my_state])` in the percent of ED visits due to influenza from `r loc_week_prior(location_labels[location_labels == my_state])` to a predicted `r loc_4wk_outlook(location_labels[location_labels == my_state])`.
+- **This week's [forecast](%60r%20hub_forecast_link(my_state)%60):** `r loc_current_week(location_labels[location_labels == my_state])` of ED visits are forecasted to be due to influenza this week.
+- **4-week outlook:** Models point to **`r descriptor(location_labels[location_labels == my_state])`** in the percent of ED visits due to influenza from `r loc_week_prior(location_labels[location_labels == my_state])` to a predicted `r loc_4wk_outlook(location_labels[location_labels == my_state])`.
 
 ```{r fig.align = "center", fig.width=12, fig.height = 7}
 make_static_plot(location_labels[location_labels == my_state])
 ```
 
 <center>**METRO AREA FORECAST SUMMARIES (`r paste(format(reference_date, "%m/%d/%Y"))`)**</center>
-**Note:** Metro areas are based on health service areas (HSAs). Reported ranges are 50% prediction intervals for the ensemble model. Additional technical details are [online](https://reichlab.io/metrocast-dashboard/). For questions, please contact: [madmc@umn.edu](madmc@umn.edu)
+
+**Note:** Metro areas are based on health service areas (HSAs). Reported ranges are 50% prediction intervals for the ensemble model. Additional technical details are [online](https://reichlab.io/metrocast-dashboard/). For questions, please contact: [madmc\@umn.edu](madmc@umn.edu)
 
 ```{r include = T, results = "asis"}
-
 num_metros <- length(my_metros)
 
 if (!is.null(my_metros)) {
@@ -47,6 +53,10 @@ if (!is.null(my_metros)) {
     # print the location name
     loc_name <- actual |> filter(location == my_metros[i]) |> distinct(location_label) |> pull()
     cat(paste("<strong><u>",loc_name,"</u></strong>","\n\n"))
+    
+    # create side-by-side formatting
+    cat(paste('<div class = "row">',"\n\n"))
+    cat(paste('<div class = "column">',"\n\n"))
     
     # print current week median, range and forecast link
     current_week <- loc_current_week(location_labels[location_labels == loc_name])
@@ -59,14 +69,26 @@ if (!is.null(my_metros)) {
     trend <- descriptor(location_labels[location_labels == loc_name])
     prior_week <- loc_week_prior(location_labels[location_labels == loc_name])
     forecasted4wk <- loc_4wk_outlook(location_labels[location_labels == loc_name])
-    cat(paste("- ", "<strong>","4 week outlook:","</strong>", "Models point to",trend,
+    cat(paste("- ", "<strong>","4 week outlook:","</strong>", "Models point to","<strong>",trend,"</strong>",
               "in the percent of ED visits due to influenza from", prior_week, "to a predicted",
               forecasted4wk),".","\n\n")
-
+    
+    # side-by-side formatting - bullets to the left of figure
+    cat(paste("</div>","\n\n"))
+    cat(paste('<div class = "column">', "\n\n"))
+    
+    # create plot for each metro location
+   plot <- make_static_metro_plot(location_labels[location_labels == loc_name])
+   print(plot)
+   cat(paste("\n\n"))
+   
+   # close side-by-side formatting
+   cat(paste("</div>", "\n\n"))
+   cat(paste("</div>", "\n\n"))
+   
   }
 } else {
   cat(paste("End of Report"))
 }
 
 ```
-

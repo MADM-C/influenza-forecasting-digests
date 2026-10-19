@@ -18,12 +18,12 @@ location_labels <- if_else(stringr::str_detect(location_labels, "St-") == TRUE,
                            stringr::str_replace_all(location_labels, pattern = "-", replacement = ". "),
                            stringr::str_replace_all(location_labels, pattern = "-", replacement = " "))
 
-location_labels <- if_else(location_labels != my_state, 
+location_labels <- if_else(location_labels != my_state,
                            paste(location_labels, "HSA"),
                            paste(location_labels))
 
-# ----- Clean ensemble data -----
-ensemble_wide <- ensemble |> 
+# # ----- Clean ensemble data -----
+ensemble_wide <- ensemble |>
   pivot_ensemble() |> # pivot quantiles
   create_label_location() # clean location labels
 
@@ -42,7 +42,7 @@ ensemble_wide <- ensemble |>
 
 # ----- Clean data for just current season -----
 
-actual <- actual |> 
+actual <- actual |>
   dplyr::filter(target_end_date >= season_start,
-                target_end_date <= season_end) |> 
+                target_end_date <= season_end) |>
   create_label_location()
