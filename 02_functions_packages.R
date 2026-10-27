@@ -262,8 +262,8 @@ hub_forecast_link <- function(loc){
   } else {
     my_loc <- loc
   }
-  link_to_hub <- str_c("https://reichlab.io/metrocast-dashboard/forecast.html?as_of=",reference_date,"&interval=50%25&target_var=Flu%20ED%20visits%20pct&xaxis_range=2025-08-01&xaxis_range=2026-07-01&model=epiENGAGE-ensemble_mean&location=",str_to_lower(my_loc))
-  
+  link_to_hub <- str_c("https://reichlab.io/metrocast-dashboard/forecast.html?as_of=",reference_date,"&interval=50%25&target_var=Flu+ED+visits+pct&xaxis_range=2025-08-01&xaxis_range=2026-07-01&model=epiENGAGE-ensemble_mean&location=",str_to_lower(my_loc))
+
   return(link_to_hub)
   
 }

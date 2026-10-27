@@ -34,8 +34,10 @@ docs/
 po/*~
 # RStudio Connect folder
 rsconnect/
-.secrets
-# Output Folders
-output/email_reports/*
+# Ignore everything inside the output folder
+output/*
+# Force Git to track the hidden placeholder file inside it
 !output/.gitkeep
-!output/email_reports/.gitkeep
+
+.secrets
+
