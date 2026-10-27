@@ -6,6 +6,7 @@
 .RDataTmp
 # User-specific files
 .Ruserdata
+.DS_Store
 # Example code in package build process
 *-Ex.R
 # Output files from R CMD build
@@ -33,4 +34,10 @@ docs/
 po/*~
 # RStudio Connect folder
 rsconnect/
+# Ignore everything inside the output folder
+output/*
+# Force Git to track the hidden placeholder file inside it
+!output/.gitkeep
+
 .secrets
+
