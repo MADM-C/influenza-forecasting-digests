@@ -7,14 +7,40 @@
 
 # ----- Load packages -----
 
-library(tidyverse)
-library(htmltools)
-library(RCurl)
-library(googlesheets4)
-library(janitor)
-library(gargle)
-library(blastula)
-library(data.table)
+if (!require("pacman")) install.packages("pacman")
+
+library(pacman)
+
+p_load("tidyverse", "htmltools", "RCurl", "janitor", "data.table",
+       "qualtRics", "usethis")
+
+# ----- Functions to Clean Qualtrics Survey Data ----
+
+clean_survey_cols <- function(survey_df, prefix, output_col) {
+  
+  # check that matching columns exist in the data frame
+  matching_cols <- grep(paste0("^", prefix), names(survey_df), value = TRUE)
+  
+  if (length(matching_cols) == 0) {
+    warning(paste("No columns found matching prefix:", prefix))
+    return(.data)
+  }
+  
+  survey_df <- survey_df |> 
+    unite(
+      col = !!output_col, 
+      starts_with(prefix), 
+      sep = ",", 
+      remove = TRUE
+    )
+  
+  survey_df[[output_col]] <- sapply(
+        str_extract_all(survey_df[[output_col]], "\\b(?!NA\\b)[A-Za-z]+\\b"),
+        function(x) paste(x, collapse = ",")
+      )
+  
+  return(survey_df)
+}
 
 # ----- Functions for MetroCast Data Extraction -----
 
