@@ -44,7 +44,7 @@ survey_data <- survey_data_raw |>
     organization = q1_7,
     forecast_level = q5)
 
-# ----- Condense Columns for State Selection and Metro Area Selections ----
+# ----- Condense State and Metro Area Columns ----
 
 col_prefixes <- c("state_selection_", "colorado_", "georgia_", "indiana_", "maine_",
               "maryland_", "massachusetts_", "minnesota_", "new_york_", "north_carolina_",
@@ -63,4 +63,5 @@ for (i in seq_along(col_prefixes)) {
     output_col = col_outputs[i]
   )
 }
+
   

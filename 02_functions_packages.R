@@ -35,8 +35,15 @@ clean_survey_cols <- function(survey_df, prefix, output_col) {
     )
   
   survey_df[[output_col]] <- sapply(
-        str_extract_all(survey_df[[output_col]], "\\b(?!NA\\b)[A-Za-z]+\\b"),
-        function(x) paste(x, collapse = ",")
+        str_extract_all(survey_df[[output_col]], "\\b(?!NA\\b)[A-Za-z0-9\\s.-]+\\b"),
+        function(x) {
+          # remove trailing whitespace and empty string matches
+          # separate with comma
+          x <- str_trim(x)
+          x <- x[x != ""]
+          paste(x, collapse = ",")
+        }
+
       )
   
   return(survey_df)
