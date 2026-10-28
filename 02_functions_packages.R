@@ -49,6 +49,18 @@ clean_survey_cols <- function(survey_df, prefix, output_col) {
   return(survey_df)
 }
 
+
+# ----- Convert list of names (states or metro areas) to kebab case -----
+
+clean_kebab <- function(text) {
+  text |> 
+    str_to_lower() |>                     # Convert to lowercase
+    str_replace_all("[^a-z0-9,]+", "-") |> # Replace punctuation/spaces (except commas) with hyphens
+    str_replace_all("-+", "-") |>          # Collapse multiple hyphens into one
+    str_replace_all("^-|-$", "")          # Trim leading or trailing hyphens
+}
+
+
 # ----- Functions for MetroCast Data Extraction -----
 
 # Get reference date for current ensemble mean, based on current date

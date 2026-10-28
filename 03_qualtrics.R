@@ -44,7 +44,7 @@ survey_data <- survey_data_raw |>
     organization = q1_7,
     forecast_level = q5)
 
-# ----- Condense State and Metro Area Columns ----
+# ----- Condense State and Metro Area Columns -----
 
 col_prefixes <- c("state_selection_", "colorado_", "georgia_", "indiana_", "maine_",
               "maryland_", "massachusetts_", "minnesota_", "new_york_", "north_carolina_",
@@ -63,5 +63,12 @@ for (i in seq_along(col_prefixes)) {
     output_col = col_outputs[i]
   )
 }
+
+# ----- Clean metro area names -----
+survey_clean[7:20] <- lapply(survey_clean[7:20], clean_kebab)
+survey_clean <- survey_clean |> unite(col = my_metros, c(7:20), sep = ",", remove = TRUE)
+survey_clean$my_metros <- survey_clean$my_metros |> str_replace_all(",+", ",") |> str_replace_all("^,|,$", "")
+
+  
 
   
