@@ -21,15 +21,11 @@ season_end   <- as.Date("2026/06/30")
 
 # ----- Create a custom report for each respondent -----
 
-# Read in sign-up responses from test google form 
-# To be updated once qualtrics survey is created
-email_list <- readxl::read_xlsx("/Users/Sophie/Downloads/Forecasting Digest Email List Sign Up (Responses).xlsx") |> 
-  clean_names()|> 
-  mutate(metro_yn = ifelse(would_you_like_to_receive_metro_area_forecasts_in_addition_to_state_level_forecasts == "Yes, I would like to receive metro area forecasts as well", "yes_metro","no_metro"),
-         my_state = ifelse(metro_yn == "yes_metro", paste0(select_the_state_for_which_youd_like_to_receive_forecasting_digests), paste0(select_the_state_youd_like_to_receive_forecasting_digests_for)))
+# select only the most recent qualtrics entry for each email
+email_df <- survey_clean |> group_by(email_address) |> slice_tail(n = 1)
 
 # convert data frame into a list with email as the sub-list name
-email_list <- setNames(split(email_list, seq(nrow(email_list))), email_list$email_address)
+email_list <- setNames(split(email_df, seq(nrow(email_df))), email_df$email_address)
 
 # cycle through email list to pull selected location inputs
 

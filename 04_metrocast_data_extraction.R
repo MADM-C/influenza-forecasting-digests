@@ -28,7 +28,6 @@ my_locations <- getURL("https://raw.githubusercontent.com/reichlab/flu-metrocast
   pull(location)
 
 # # ----- Pull Forecast Ensemble -----
-# 
 # # base URL for ensemble forecast on metrocast github
 base_ensemble_url <- "https://raw.githubusercontent.com/reichlab/flu-metrocast/refs/heads/main/model-output/epiENGAGE-ensemble_mean/"
 

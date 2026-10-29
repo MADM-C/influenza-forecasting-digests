@@ -24,7 +24,7 @@ surveys <- qualtRics::all_surveys()
 
 survey_id <- surveys$id[surveys$name == "Flu MetroCast Forecasting Digests"]
 
-# ----- Pull Response Data -----
+# ----- Pull Survey Data -----
 
 survey_data_raw <- fetch_survey(
   surveyID = survey_id,
@@ -44,13 +44,28 @@ survey_data <- survey_data_raw |>
     organization = q1_7,
     forecast_level = q5)
 
+# ----- Fix Names for North Carolina, Utah, NYC, Oregon -----
+survey_data <- survey_data |> 
+  mutate(north_carolina_1 = ifelse(!is.na(north_carolina_1), "nenc", NA),
+         north_carolina_2 = ifelse(!is.na(north_carolina_2), "senc", NA),
+         north_carolina_3 = ifelse(!is.na(north_carolina_3), "fay area", NA),
+         north_carolina_4 = ifelse(!is.na(north_carolina_4), "rtp area", NA),
+         north_carolina_6 = ifelse(!is.na(north_carolina_6), "wnc", NA),
+         north_carolina_7 = ifelse(!is.na(north_carolina_7), "clt area", NA),
+         # fix state name for NY
+         state_selection_17 = ifelse(!is.na(state_selection_17), "New York", NA),
+         new_york_1 = ifelse(!is.na(new_york_1), "nyc", NA),
+         oregon_1 = ifelse(!is.na(oregon_1), "portland or", NA)) |> 
+  mutate(across(matches("^utah_(2|6|7|10|11|14|15)$"), \(x) str_remove_all(x, " County"))) |> 
+  mutate(utah_15 = str_remove(utah_15, " &"))
+
 # ----- Condense State and Metro Area Columns -----
 
 col_prefixes <- c("state_selection_", "colorado_", "georgia_", "indiana_", "maine_",
               "maryland_", "massachusetts_", "minnesota_", "new_york_", "north_carolina_",
               "oregon_", "south_carolina_","texas_", "utah_", "virginia_")
 
-col_outputs  <- c("state","colorado", "georgia", "indiana", "maine",
+col_outputs  <- c("my_states","colorado", "georgia", "indiana", "maine",
                   "maryland", "massachusetts", "minnesota", "new_york", "north_carolina",
                   "oregon", "south_carolina","texas", "utah", "virginia")
 
@@ -65,10 +80,9 @@ for (i in seq_along(col_prefixes)) {
 }
 
 # ----- Clean metro area names -----
-survey_clean[7:20] <- lapply(survey_clean[7:20], clean_kebab)
+# convert to kebab case
+survey_clean[6:20] <- lapply(survey_clean[6:20], clean_kebab)
+# unite all metro choices into a single column "my_metros"
 survey_clean <- survey_clean |> unite(col = my_metros, c(7:20), sep = ",", remove = TRUE)
+# remove extra punctuation for NA values
 survey_clean$my_metros <- survey_clean$my_metros |> str_replace_all(",+", ",") |> str_replace_all("^,|,$", "")
-
-  
-
-  
