@@ -34,18 +34,10 @@ for (i in 1:length(email_list)) {
   my_email <- email_list[[i]][1,"email_address"]
   print(my_email)
   
-  my_state <- email_list[[i]][1,"my_state"] |> pull() # there should only be 1 row for each email
-  print(my_state)
+  my_states <- email_list[[i]][1,"my_states"] |> pull() 
+  print(my_states)
   
-  num_cols <- email_list[[i]] |> select(contains(my_state)) |> pull() |> str_count(",") + 1
-  print(num_cols)
-  
-  if (email_list[[i]][1,"metro_yn"] == "no_metro"){
-    my_metros <- NULL
-  } else{
-    my_metros <- email_list[[i]] |> select(contains(my_state)) |> str_split_fixed(",",num_cols) |> str_trim() |> str_to_kebab()
-  }
-  
+  my_metros <- email_list[[i]][1, "my_metros"] |> pull()
   print(my_metros)
 
   rmarkdown::render(

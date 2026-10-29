@@ -3,7 +3,7 @@
 # ==========================
 
 # This script loads functions necessary for completing data extraction and
-# data visualization for flu metrocast digests
+# data visualization for flu metrocast digests.
 
 # ----- Load packages -----
 
@@ -59,7 +59,6 @@ clean_kebab <- function(text) {
     str_replace_all("-+", "-") |>          # Collapse multiple hyphens into one
     str_replace_all("^-|-$", "")          # Trim leading or trailing hyphens
 }
-
 
 # ----- Functions for MetroCast Data Extraction -----
 
