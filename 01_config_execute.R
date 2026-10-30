@@ -8,6 +8,7 @@
 # ----- Source Functions and Packages Script -----
 
 source("02_functions_packages.R")
+source("03_qualtrics.R")
 
 # ----- Set Season/Date Information -----
 
@@ -35,16 +36,18 @@ for (i in 1:length(email_list)) {
   print(my_email)
   
   my_states <- email_list[[i]][1,"my_states"] |> pull() 
+  my_states <- unlist(strsplit(my_states, split = ","))
   print(my_states)
   
   my_metros <- email_list[[i]][1, "my_metros"] |> pull()
+  my_metros <- unlist(strsplit(my_metros, split = ","))
   print(my_metros)
 
   rmarkdown::render(
     input = "weekly_digest_template.Rmd",
     output_file = paste0(my_email,".md"),
     output_dir = "output/",
-    params = list(my_state = my_state,
+    params = list(my_states = my_states,
                   my_metros = my_metros,
                   current_date = current_date,
                   season_start = season_start,

@@ -84,5 +84,24 @@ for (i in seq_along(col_prefixes)) {
 survey_clean[6:20] <- lapply(survey_clean[6:20], clean_kebab)
 # unite all metro choices into a single column "my_metros"
 survey_clean <- survey_clean |> unite(col = my_metros, c(7:20), sep = ",", remove = TRUE)
+# remove New York State from state column
+survey_clean$my_states <- survey_clean$my_states |> str_replace_all(",?\\s*new-york\\s*,?", "")
 # remove extra punctuation for NA values
 survey_clean$my_metros <- survey_clean$my_metros |> str_replace_all(",+", ",") |> str_replace_all("^,|,$", "")
+
+# TEMPORARY REMOVE METRO AREAS -----------------------------------------------
+terms <- c("nyc", "new-york", "bear-river", "central", "davis", 
+           "salt-lake", "san-juan", "southeast", "southwest", 
+           "summit", "tooele", "tri-county", "utah-county", 
+           "wasatch", "weber-morgan")
+
+# Combine terms into an OR regex pattern with word boundaries
+pattern <- regex(paste0("\\b(", paste(terms, collapse = "|"), ")\\b"), ignore_case = TRUE)
+
+# Clean text vector
+survey_clean$my_metros <- survey_clean$my_metros %>%
+  str_remove_all(pattern) %>%
+  str_replace_all("-+", "-") %>%     # Clean double hyphens (e.g. term--other)
+  str_squish() |>
+  str_replace_all(",+", ",") |> 
+  str_replace_all("^,|,$", "")
