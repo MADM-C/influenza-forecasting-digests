@@ -19,24 +19,24 @@ my_locations <- my_locations |> dplyr::mutate(location_name = stringr::str_repla
 # ----- Clean ensemble data -----
 
 # for 25-26 flu season testing
-ensemble_summary <- ensemble |>
-  pivot_ensemble()
-
-# task_ids <- c("reference_date","target_end_date", "location")
-# 
 # ensemble_summary <- ensemble |>
-#   group_by(across(all_of(task_ids))) |> 
-#   summarise(
-#     mean = mean(value, na.rm = TRUE),
-#     median = median(value, na.rm = TRUE),
-#     q025 = quantile(value, 0.025, na.rm = TRUE),
-#     q10 = quantile(value, 0.10, na.rm = TRUE),
-#     q25 = quantile(value, 0.25, na.rm = TRUE),
-#     q5 = quantile(value, 0.5, na.rm = TRUE),
-#     q75 = quantile(value, 0.75, na.rm = TRUE),
-#     q90 = quantile(value, 0.90, na.rm = TRUE),
-#     q975 = quantile(value, 0.975, na.rm = TRUE),
-#     .groups = "drop")
+#   pivot_ensemble()
+
+task_ids <- c("reference_date","target_end_date", "location")
+
+ensemble_summary <- ensemble |>
+  group_by(across(all_of(task_ids))) |>
+  summarise(
+    mean = mean(value, na.rm = TRUE),
+    median = median(value, na.rm = TRUE),
+    q025 = quantile(value, 0.025, na.rm = TRUE),
+    q10 = quantile(value, 0.10, na.rm = TRUE),
+    q25 = quantile(value, 0.25, na.rm = TRUE),
+    q5 = quantile(value, 0.5, na.rm = TRUE),
+    q75 = quantile(value, 0.75, na.rm = TRUE),
+    q90 = quantile(value, 0.90, na.rm = TRUE),
+    q975 = quantile(value, 0.975, na.rm = TRUE),
+    .groups = "drop")
 
 # ----- Clean historical data -----
 

@@ -3,7 +3,6 @@
 # ==========================
 
 # Tell R to make custom reports for each respondent in email list
-# Tell R to make a report for each state to save for historical purposes
 
 # ----- Source Functions and Packages Script -----
 
@@ -13,12 +12,12 @@ source("03_qualtrics.R")
 # ----- Set Season/Date Information -----
 
 # Update Date for File Pulls
-current_date <- as.Date("2026/05/21")#Sys.Date()
+current_date <- as.Date("2026/10/30")#Sys.Date()
 
 # Set flu season start and end dates
 # Note: no forecasts exist before 2025-11-22 — hub season had not started.
-season_start <- as.Date("2025/10/01")
-season_end   <- as.Date("2026/06/30")
+season_start <- as.Date("2026/10/01")
+season_end   <- as.Date("2027/06/30")
 
 # ----- Create a custom report for each respondent -----
 

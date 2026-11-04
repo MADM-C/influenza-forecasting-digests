@@ -41,19 +41,20 @@ survey_data <- survey_data_raw |>
     email_address = q1_4,
     first_name = q1_5,
     last_name = q1_6,
-    organization = q1_7,
-    forecast_level = q5)
+    forecast_level = q5) |> 
+  mutate(organization_type = ifelse(organization_type == "Other (please specify)",
+                                    paste0(organization_type_7_text),
+                                    paste0(organization_type))) |> 
+  select(-organization_type_7_text)
 
 # ----- Fix Names for North Carolina, Utah, NYC, Oregon -----
-survey_data <- survey_data |> 
+survey_data_fixed_names <- survey_data |> 
   mutate(north_carolina_1 = ifelse(!is.na(north_carolina_1), "nenc", NA),
          north_carolina_2 = ifelse(!is.na(north_carolina_2), "senc", NA),
          north_carolina_3 = ifelse(!is.na(north_carolina_3), "fay area", NA),
          north_carolina_4 = ifelse(!is.na(north_carolina_4), "rtp area", NA),
          north_carolina_6 = ifelse(!is.na(north_carolina_6), "wnc", NA),
          north_carolina_7 = ifelse(!is.na(north_carolina_7), "clt area", NA),
-         # fix state name for NY
-         state_selection_17 = ifelse(!is.na(state_selection_17), "New York", NA),
          new_york_1 = ifelse(!is.na(new_york_1), "nyc", NA),
          oregon_1 = ifelse(!is.na(oregon_1), "portland or", NA)) |> 
   mutate(across(matches("^utah_(2|6|7|10|11|14|15)$"), \(x) str_remove_all(x, " County"))) |> 
@@ -69,7 +70,7 @@ col_outputs  <- c("my_states","colorado", "georgia", "indiana", "maine",
                   "maryland", "massachusetts", "minnesota", "new_york", "north_carolina",
                   "oregon", "south_carolina","texas", "utah", "virginia")
 
-survey_clean <- survey_data
+survey_clean <- survey_data_fixed_names
 
 for (i in seq_along(col_prefixes)) {
   survey_clean <- clean_survey_cols(
@@ -81,27 +82,25 @@ for (i in seq_along(col_prefixes)) {
 
 # ----- Clean metro area names -----
 # convert to kebab case
-survey_clean[6:20] <- lapply(survey_clean[6:20], clean_kebab)
+survey_clean[7:21] <- lapply(survey_clean[7:21], clean_kebab)
 # unite all metro choices into a single column "my_metros"
-survey_clean <- survey_clean |> unite(col = my_metros, c(7:20), sep = ",", remove = TRUE)
-# remove New York State from state column
-survey_clean$my_states <- survey_clean$my_states |> str_replace_all(",?\\s*new-york\\s*,?", "")
+survey_clean <- survey_clean |> unite(col = my_metros, c(8:21), sep = ",", remove = TRUE)
 # remove extra punctuation for NA values
 survey_clean$my_metros <- survey_clean$my_metros |> str_replace_all(",+", ",") |> str_replace_all("^,|,$", "")
 
-# TEMPORARY REMOVE METRO AREAS -----------------------------------------------
-terms <- c("nyc", "new-york", "bear-river", "central", "davis", 
-           "salt-lake", "san-juan", "southeast", "southwest", 
-           "summit", "tooele", "tri-county", "utah-county", 
-           "wasatch", "weber-morgan")
-
-# Combine terms into an OR regex pattern with word boundaries
-pattern <- regex(paste0("\\b(", paste(terms, collapse = "|"), ")\\b"), ignore_case = TRUE)
-
-# Clean text vector
-survey_clean$my_metros <- survey_clean$my_metros %>%
-  str_remove_all(pattern) %>%
-  str_replace_all("-+", "-") %>%     # Clean double hyphens (e.g. term--other)
-  str_squish() |>
-  str_replace_all(",+", ",") |> 
-  str_replace_all("^,|,$", "")
+# metro areas not available in 2025 - 2026  ------------------------------------
+# terms <- c("nyc", "new-york", "bear-river", "central", "davis", 
+#            "salt-lake", "san-juan", "southeast", "southwest", 
+#            "summit", "tooele", "tri-county", "utah-county", 
+#            "wasatch", "weber-morgan")
+# 
+# # Combine terms into an OR regex pattern with word boundaries
+# pattern <- regex(paste0("\\b(", paste(terms, collapse = "|"), ")\\b"), ignore_case = TRUE)
+# 
+# # Clean text vector
+# survey_clean$my_metros <- survey_clean$my_metros %>%
+#   str_remove_all(pattern) %>%
+#   str_replace_all("-+", "-") %>%     # Clean double hyphens (e.g. term--other)
+#   str_squish() |>
+#   str_replace_all(",+", ",") |> 
+#   str_replace_all("^,|,$", "")
