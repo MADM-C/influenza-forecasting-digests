@@ -92,6 +92,10 @@ if (!purrr::is_empty(my_states)) {
 
 ```{r include = T, results = "asis"}
 
+if (purrr::is_empty(my_states)) {
+  cat(purpose_overview)
+}
+
 if (!purrr::is_empty(my_metros)) {
   
   cat(paste("<center><strong>METRO AREA FORECAST SUMMARIES",
