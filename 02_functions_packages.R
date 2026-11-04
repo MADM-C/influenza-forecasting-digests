@@ -3,18 +3,68 @@
 # ==========================
 
 # This script loads functions necessary for completing data extraction and
-# data visualization for flu metrocast digests
+# data visualization for flu metrocast digests.
 
 # ----- Load packages -----
 
-library(tidyverse)
-library(htmltools)
-library(RCurl)
-library(googlesheets4)
-library(janitor)
-library(gargle)
-library(blastula)
-library(data.table)
+if (!require("pacman")) install.packages("pacman")
+
+library(pacman)
+
+p_load("tidyverse", "htmltools", "RCurl", "janitor", "data.table",
+       "qualtRics", "usethis", "arrow")
+
+# ----- Functions to Clean Qualtrics Survey Data ----
+
+clean_survey_cols <- function(survey_df, prefix, output_col) {
+  
+  # check that matching columns exist in the data frame
+  matching_cols <- grep(paste0("^", prefix), names(survey_df), value = TRUE)
+  
+  if (length(matching_cols) == 0) {
+    warning(paste("No columns found matching prefix:", prefix))
+    return(.data)
+  }
+  
+  survey_df <- survey_df |> 
+    unite(
+      col = !!output_col, 
+      starts_with(prefix), 
+      sep = ",", 
+      remove = TRUE
+    )
+  
+  survey_df[[output_col]] <- sapply(
+        str_extract_all(survey_df[[output_col]], "\\b(?!NA\\b)[A-Za-z0-9\\s.-]+\\b"),
+        function(x) {
+          # remove trailing whitespace and empty string matches
+          # separate with comma
+          x <- str_trim(x)
+          x <- x[x != ""]
+          paste(x, collapse = ",")
+        }
+
+      )
+  
+  return(survey_df)
+}
+
+
+# ----- Convert list of names (states or metro areas) to kebab case -----
+
+clean_kebab <- function(text) {
+  text |> 
+    str_to_lower() |>                     # Convert to lowercase
+    str_replace_all("[^a-z0-9,]+", "-") |> # Replace punctuation/spaces (except commas) with hyphens
+    str_replace_all("-+", "-") |>          # Collapse multiple hyphens into one
+    str_replace_all("^-|-$", "")          # Trim leading or trailing hyphens
+}
+
+# ----- Format Date to Remove Leading Zeros -----
+
+fmt_date <- function(date) {
+  str_replace_all(format(date, "%m/%d/%Y"),"^0|(?<=/)0", "")
+}
 
 # ----- Functions for MetroCast Data Extraction -----
 
@@ -38,40 +88,27 @@ get_reference_date <- function(current_date) {
 
 # ----- Functions for Data Cleaning  -----
 
-# Create clean labels for locations
-
-create_label_location <- function(df) {
-  df |> 
-    mutate(location_label = stringr::str_to_title(location),
-           location_label = if_else(stringr::str_detect(location_label, "St-") == TRUE,
-                                    stringr::str_replace_all(location_label, pattern = "-", replacement = ". "),
-                                    stringr::str_replace_all(location_label, pattern = "-", replacement = " ")),
-           location_label = if_else(location_label != my_state, 
-                                    paste(location_label, "HSA"),
-                                    paste(location_label)))
-  
-}
-
 # Helper to pivot quantiles to wide format
 
 pivot_ensemble <- function(df) {
-  df |> 
-    filter(
+  df |>
+    dplyr::filter(
       target == "Flu ED visits pct",
       output_type == "quantile",
-      output_type_id %in% c(0.25, 0.5, 0.75, 0.025, 0.975)
-    ) |> 
+      output_type_id %in% c(0.10, 0.25, 0.5, 0.75, 0.025, 0.90, 0.975)
+    ) |>
     mutate(
       reference_date  = as.Date(reference_date),
       target_end_date = as.Date(target_end_date),
       quantile_label  = paste0("q", gsub("\\.", "", sprintf("%.3f", output_type_id)))
-    ) |> 
+    ) |>
     pivot_wider(
       id_cols     = c(reference_date, location, target_end_date),
       names_from  = quantile_label,
       values_from = value
-    ) |> 
-    rename(q25 = q0250, q50 = q0500, q75 = q0750, q2.5 = q0025, q97.5 = q0975)
+    ) |>
+    rename(q25 = q0250, q50 = q0500, q75 = q0750, q2.5 = q0025, q97.5 = q0975,
+           q10 = q0100, q90 = q0900)
 }
 
 # Create historical season data aligned to current year
@@ -93,7 +130,7 @@ pivot_ensemble <- function(df) {
 #   
 #   # Get past seasons (exclude current season)
 #   past_seasons <- target_with_season |> 
-#     filter(season_year < current_season_year) |> 
+#     dplyr::filter(season_year < current_season_year) |> 
 #     mutate(
 #       # Shift dates to align with current season
 #       current_season_start = as.Date(paste0(current_season_year, "-08-01")),
@@ -108,35 +145,35 @@ pivot_ensemble <- function(df) {
 
 # Create a static plot to include in digests for each location
 
-# for loc in location_labels
-
-make_static_plot <- function(loc) { # add option for if the user selected metro areas to display?
+make_static_plot <- function(loc) {
   
-  #act_loc <- actual |> filter(location_label == loc)
-  act_loc <- actual |> filter(location_label == loc, target_end_date < reference_date) # USING FOR TESTING!!!!
-  ens_loc <- ensemble_wide |> filter(location_label == loc)
-
+  act_loc <- actual |> dplyr::filter(location == loc) |> mutate(observation = as.numeric(observation))
+  # act_loc <- actual |> dplyr::filter(location == loc, target_end_date < reference_date) # USING FOR TESTING!!!!
+  ens_loc <- ensemble_summary |> dplyr::filter(location == loc)
+  loc_name <- my_locations |> dplyr::filter(location == loc) |> pull(location_name)
+    
 ggplot() +
   geom_ribbon(
     data = ens_loc,
     aes(
-      x = target_end_date, ymin = q25, ymax = q75,
-      group = reference_date, fill = "50% Interval"
+      x = target_end_date, ymin = q10, ymax = q90,
+      group = reference_date, fill = "80% Prediction Interval"
     ),
     alpha = 0.12
   ) +
   geom_line(
     data = ens_loc,
     aes(
-      x = target_end_date, y = q50,
-      group = reference_date, color = "Ensemble Median"
+      x = target_end_date, y = median, 
+      group = reference_date, color = "Forecasted Median"
     ),
-    linewidth = 0.65
+    linewidth = 1
   ) +
   geom_point(
     data = ens_loc,
-    aes(x = target_end_date, y = q50,
-        group = reference_date, color = "Ensemble Median")
+    aes(x = target_end_date, y = median,
+        group = reference_date, color = "Forecasted Median"),
+    size = 2.25
   )+
   geom_line(
     data = act_loc,
@@ -149,14 +186,14 @@ ggplot() +
   geom_point(
     data = act_loc,
     aes(x = target_end_date, y = observation, color = "Observed"),
-    size = 1.8
-  ) +
+    size = 2.25
+  ) + 
   scale_color_manual(NULL,
-                     breaks = c("Observed", "Ensemble Median"),
-                     values = c("Observed" = "#023743FF", "Ensemble Median" = "steelblue")
+                     breaks = c("Observed", "Forecasted Median"),
+                     values = c("Observed" = "#023743FF", "Forecasted Median" = "#D95F02")
   ) +
   scale_fill_manual(NULL,
-                    values = c("50% Interval" = "steelblue")
+                    values = c("80% Prediction Interval" = "#D95F02")
   ) +
   scale_x_date(
     limits = c(season_start, season_end),
@@ -165,7 +202,8 @@ ggplot() +
   scale_y_continuous(labels = scales::label_number(suffix = "%")) +
   labs(
     title = paste(
-      "Forecasts of Percentage of ED visits due to influenza in", loc, "as of", format(reference_date, "%m/%d/%Y")),
+      "Forecasts of Percentage of ED visits due to influenza in\n",
+      loc_name, "as of", fmt_date(reference_date)),
     x = NULL,
     y = "Percentage of ED visits due to influenza"
   ) +
@@ -178,82 +216,11 @@ ggplot() +
   )
 }
 
-# function to create plot for metro area only
-
-make_static_metro_plot <- function(loc) { # add option for if the user selected metro areas to display?
-  
-  #act_loc <- actual |> filter(location_label == loc)
-  act_loc <- actual |> filter(location_label == loc, target_end_date < reference_date) # USING FOR TESTING!!!!
-  ens_loc <- ensemble_wide |> filter(location_label == loc)
-  
-  ggplot() +
-    geom_ribbon(
-      data = ens_loc,
-      aes(
-        x = target_end_date, ymin = q25, ymax = q75,
-        group = reference_date, fill = "50% Interval"
-      ),
-      alpha = 0.12
-    ) +
-    geom_line(
-      data = ens_loc,
-      aes(
-        x = target_end_date, y = q50,
-        group = reference_date, color = "Ensemble Median"
-      ),
-      linewidth = 0.65
-    ) +
-    geom_point(
-      data = ens_loc,
-      aes(x = target_end_date, y = q50,
-          group = reference_date, color = "Ensemble Median")
-    )+
-    geom_line(
-      data = act_loc,
-      aes(
-        x = target_end_date, y = observation,
-        group = 1, color = "Observed"
-      ),
-      linewidth = 1
-    ) +
-    geom_point(
-      data = act_loc,
-      aes(x = target_end_date, y = observation, color = "Observed"),
-      size = 1.8
-    ) +
-    scale_color_manual(NULL,
-                       breaks = c("Observed", "Ensemble Median"),
-                       values = c("Observed" = "#023743FF", "Ensemble Median" = "steelblue")
-    ) +
-    scale_fill_manual(NULL,
-                      values = c("50% Interval" = "steelblue")
-    ) +
-    scale_x_date(
-      limits = c(season_start, season_end),
-      date_breaks = "1 month", date_labels = "%b %Y"
-    ) +
-    scale_y_continuous(labels = scales::label_number(suffix = "%")) +
-    labs(
-      title = paste(loc, "as of", format(reference_date, "%m/%d/%Y")),
-      x = NULL,
-      y = "Percentage of ED visits due to influenza"
-    ) +
-    theme_bw(base_size = 12) +
-    theme(
-      axis.text.x = element_text(angle = 45, hjust = 1),
-      plot.title = element_text(hjust = 0.5),
-      legend.position = "top",
-      panel.grid.minor = element_blank()
-    )
-}
-
-
-
 # ----- Functions for MetroCast Hub Links ----
 
 # Pull the link to the metrocast site for reference date and location
 
-hub_forecast_link <- function(loc){
+hub_forecast_link <- function(loc){ 
   
   # if location is uppercase, convert to lowercase
   
@@ -262,7 +229,13 @@ hub_forecast_link <- function(loc){
   } else {
     my_loc <- loc
   }
-  link_to_hub <- str_c("https://reichlab.io/metrocast-dashboard/forecast.html?as_of=",reference_date,"&interval=50%25&target_var=Flu+ED+visits+pct&xaxis_range=2025-08-01&xaxis_range=2026-07-01&model=epiENGAGE-ensemble_mean&location=",str_to_lower(my_loc))
+  
+  # MetroCast Hub Dashboard Link 2026 - 2027 (not available) -----
+  
+  link_to_hub <- str_c("https://reichlab.io/metrocast-dashboard/forecast.html?as_of=2026-05-23&interval=95%25&target_var=ILI+ED+visits+pct&xaxis_range=2025-08-01&xaxis_range=2026-07-01&yaxis_range=-0.025534476797291927&yaxis_range=11.61187023562091&model=epiENGAGE-ensemble_mean&location=nyc")
+  
+  # MetroCast Hub Dashboard Link 2025 - 2026 -----
+  # link_to_hub <- str_c("https://reichlab.io/metrocast-dashboard/forecast.html?as_of=",reference_date,"&interval=80%25&target_var=Flu+ED+visits+pct&xaxis_range=2025-08-01&xaxis_range=2026-07-01&model=epiENGAGE-ensemble_mean&location=",str_to_lower(my_loc))
 
   return(link_to_hub)
   
@@ -270,46 +243,80 @@ hub_forecast_link <- function(loc){
 
 # ----- Functions for Report Text -----
 
-# Functions to pull the median percent of ED visits due to flu and the 50% prediction interval (aka range)
+# Functions to pull the median percent of ED visits due to flu and the 80% prediction interval (aka range)
 
 loc_current_week <- function(loc) {
-  ens_loc <- ensemble_wide |> filter(location_label == loc, target_end_date == reference_date)
-  median <- round(ens_loc$q50, 2)
-  range_lower <- round(ens_loc$q25,2)
-  range_upper <- round(ens_loc$q75,2)
-  return(paste0(median, " % ", "(range: ",range_lower,"-",range_upper,"%)"))
+  ens_loc <- ensemble_summary |> dplyr::filter(location == loc, target_end_date == reference_date)
+  
+  # 2025 - 2026
+  # q50 <- round(ens_loc$q50, 2)
+  
+  # 2026 - 2027
+  median <- round(ens_loc$median, 2)
+  int_lower <- round(ens_loc$q10,2)
+  int_upper <- round(ens_loc$q90,2)
+  
+  # 2025 - 2026
+  # return(paste0(q50, "% ", "(80% Prediction Interval: ",int_lower,"-",int_upper,"%)"))
+  
+  # 2026 - 2027
+  return(paste0(median, "% ", "(80% Prediction Interval: ",int_lower,"-",int_upper,"%)"))
 }
 
 # Function to pull the latest actual data (1 week prior to reference date)
 loc_week_prior <- function(loc) {
-  act_loc <- actual |> filter(location_label == loc, , target_end_date == (reference_date - 7))
-  return(paste0(round(act_loc$observation, 2),"% (actual data on ", format(reference_date - 7, "%m/%d/%Y"),")"))
+  act_loc <- actual |> dplyr::filter(location == loc, target_end_date == (reference_date - 7)) |> 
+    mutate(observation = as.numeric(observation))
+  return(paste0(round(act_loc$observation, 2),"% (actual data on ", fmt_date(reference_date - 7),")"))
 }
 
 # Function to pull the predicted data (3 weeks after reference date)
 loc_4wk_outlook <- function(loc) {
-  ens_loc <- ensemble_wide |> filter(location_label == loc, , target_end_date == (reference_date + 21))
+  ens_loc <- ensemble_summary |> dplyr::filter(location == loc, target_end_date == (reference_date + 21))
+  # MetroCast 2025 - 2026
+  # q50 <- round(ens_loc$q50, 2)
   
-  median <- round(ens_loc$q50, 2)
-  range_lower <- round(ens_loc$q25, 2)
-  range_upper <- round(ens_loc$q75, 2)
+  # MetroCast 2026 - 2027
+  median <- round(ens_loc$median, 2)
+  int_lower <- round(ens_loc$q10, 2)
+  int_upper <- round(ens_loc$q90, 2)
   
-  return(paste0(median," % ", "(range: ", range_lower,"-",range_upper,"%)"," by ",format(reference_date + 21, "%m/%d/%Y")))
+  # MetroCast 2025 - 2026, quantiles
+  # return(paste0(q50,"% ", "(80% Prediction Interval: ", int_lower,"-",int_upper,"%)"," by the week ending ",fmt_date(reference_date + 21)))
+  
+  # MetroCast 2026 - 2027, sample
+  return(paste0(median,"% ", "(80% Prediction Interval: ", int_lower,"-",int_upper,"%)"," by the week ending ",fmt_date(reference_date + 21)))
 }
 
 # Function to describe the data trend from 1 week prior to 3 weeks ahead
 # Note: should implement some form of threshold for describing these changes - small percentages aren't always meaningfully different
 
 descriptor <- function(loc) {
-  act_loc <- actual |> filter(location_label == loc, , target_end_date == (reference_date - 7))
-  ens_loc <- ensemble_wide |> filter(location_label == loc, , target_end_date == (reference_date + 21))
+  act_loc <- actual |> dplyr::filter(location == loc, target_end_date == (reference_date - 7)) |> 
+    mutate(observation = as.numeric(observation))
+  ens_loc <- ensemble_summary |> dplyr::filter(location == loc, , target_end_date == (reference_date + 21))
   
-  if (act_loc$observation > ens_loc$q50){
+  if (act_loc$observation > ens_loc$median) { 
     return("a decrease")
-  } else if (act_loc$observation < ens_loc$q50){
+  } else if (act_loc$observation < ens_loc$median){ # 2026 - 2027
     return("a increase")
   } else {
-    return("no change") # don't know if this is necessarily the best thing to say
+    return("no change") 
   }
 }
+
+# Helper to check for missing prior week (actual) data in template
+
+missing_actual_data <- function(loc) {
+  
+  actual_observation <- actual |> dplyr::filter(location == loc, target_end_date == (reference_date - 7)) |> pull(observation)
+  
+  if (actual_observation == "Data Not Available") {
+    return(TRUE)
+  } else {
+    return(FALSE)
+  }
+  
+}
+
 
