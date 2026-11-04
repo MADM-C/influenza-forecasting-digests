@@ -29,7 +29,7 @@ source("05_metrocast_data_cleaning.R")
 
 ```
 
-![](../www/combo-logo.png)
+![](../logos/combo-logo.png)
 
 ## Flu MetroCast Hub: Forecasting Digest for `r paste(fmt_date(reference_date))`
 
