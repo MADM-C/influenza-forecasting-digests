@@ -22,12 +22,16 @@ season_end   <- as.Date("2027/06/30")
 # ----- Create a custom report for each respondent -----
 
 # select only the most recent qualtrics entry for each email
-email_df <- survey_clean |> group_by(email_address) |> slice_tail(n = 1)
-
+email_df <- survey_clean |> 
+  group_by(email_address) |> 
+  slice_tail(n = 1) |> 
+  # add empty item in list to insert the HTML for the digest 
+  mutate(digest_html = NA)
+  
 # convert data frame into a list with email as the sub-list name
 email_list <- setNames(split(email_df, seq(nrow(email_df))), email_df$email_address)
 
-# cycle through email list to pull selected location inputs
+# cycle through email list to pull selected location inputs and render reports
 
 for (i in 1:length(email_list)) {
   
@@ -52,6 +56,15 @@ for (i in 1:length(email_list)) {
                   season_start = season_start,
                   season_end = season_end)
   )
-
+  
+  # path to rendered html
+  html_file <- str_c("output/",my_email,".html")
+  
+  # parse html as single character string
+  html_content <- readChar(html_file, file.info(html_file)$size)
+  
+  # add in the html content to the email_list list
+  email_list[[i]][1,"digest_html"] <- html_content
+  
 }
 

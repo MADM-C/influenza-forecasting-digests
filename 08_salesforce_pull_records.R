@@ -1,7 +1,9 @@
-# ============================
-#  PULL SMFC DATA EXTENSION  #
-#          RECORDS           #
-# ============================
+# ==============================
+#  SALESFORCE MARKETING CLOUD  #
+#  PULL DATA EXTENSION RECORDS #
+# ==============================
+
+# ----- Pull Current Subscriber List from SFMC -----
 
 # Fetch data extension key and base URL from .Renviron for MetroCast Digests
 
@@ -14,11 +16,11 @@ endpoint_url <- sprintf("%sdata/v1/customobjectdata/key/%s/rowset", rest_base_ur
 
 # Pull data from the SMFC data extension for MetroCast digests
 
-response <- request(endpoint_url) %>%
+response <- request(endpoint_url) |> 
   req_headers(
     Authorization = paste("Bearer", access_token),
     `Content-Type` = "application/json"
-  ) %>%
+  ) |> 
   req_perform()
 
 # Parse the JSON Response from SFMC to a data frame readable in R
@@ -26,5 +28,7 @@ response <- request(endpoint_url) %>%
 records_data <- resp_body_json(response)
 data_extension_df <- as.data.frame(do.call(rbind, records_data$items))
 
-# view the first few rows
+# view the keys and values
+# keys = email
+# values = firstname, lastname, orgtype, orgname
 head(data_extension_df)
