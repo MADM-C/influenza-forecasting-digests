@@ -9,8 +9,8 @@
 # use the below code from the qualtrics package or add to file manually
 
 # qualtrics_api_credentials(
-#   api_key = "YOUR_API_TOKEN_HERE",
-#   base_url = "yourdatacenterid.qualtrics.com",
+#   api_key = Sys.getenv("QUALTRICS_API_KEY"),
+#   base_url = Sys.getenv("QUALTRICS_BASE_URL"),
 #   install = TRUE
 # )
 

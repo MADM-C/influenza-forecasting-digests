@@ -12,7 +12,7 @@ if (!require("pacman")) install.packages("pacman")
 library(pacman)
 
 p_load("tidyverse", "htmltools", "RCurl", "janitor", "data.table",
-       "qualtRics", "usethis", "arrow")
+       "qualtRics", "usethis", "arrow","httr2","jsonlite")
 
 # ----- Functions to Clean Qualtrics Survey Data ----
 
