@@ -1,7 +1,7 @@
 ---
 output: 
-  github_document: 
-  html_preview: true
+  html_document: 
+    self_contained: true
 params:
   my_states: NULL
   my_metros: NULL

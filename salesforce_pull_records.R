@@ -3,7 +3,11 @@
 #  PULL DATA EXTENSION RECORDS #
 # ==============================
 
-# ----- Pull Current Subscriber List from SFMC -----
+# This script pulls the current subscriber list from SMC and compares with the
+# existing Qualtrics email list. The script is not necessary for updating the
+# data extension in SMC and can be used for troubleshooting.
+
+# ----- Pull Current Subscriber List from SMC -----
 
 # Fetch data extension key and base URL from .Renviron for MetroCast Digests
 
@@ -23,7 +27,7 @@ response <- request(endpoint_url) |>
   ) |> 
   req_perform()
 
-# Parse the JSON Response from SFMC to a data frame readable in R
+# Parse the JSON Response from SMC to a data frame readable in R
 
 records_data <- resp_body_json(response)
 data_extension_df <- as.data.frame(do.call(rbind, records_data$items))

@@ -1,9 +1,9 @@
-# ============================
-#  AUTHENTICATE CREDENTIALS  #
-#       SALESFORCE MC        #
-# ============================
+# ==============================
+#   AUTHENTICATE CREDENTIALS   #
+#  SALESFORCE MARKETING CLOUD  #
+# ==============================
 
-# This script connects with SalesForce Marketing Cloud (SFMC) using the
+# This script connects with SalesForce Marketing Cloud (SMC) using the
 # REST API, authenticates credentials, and gets updated access token
 
 # ---- Troubleshooting API ----
@@ -18,21 +18,20 @@
 # 
 # if (!is.null(last_resp)) {
 #   print(resp_status(last_resp))
-#   print(resp_body_json(last_resp)) # Prints SFMC's specific error message
+#   print(resp_body_json(last_resp)) # Prints SMC's specific error message
 # }
 
-
-# ----- Connect to SFMC and Authenticate -----
+# ----- Connect to SMC and Authenticate -----
 
 # Fetch credentials from .Renviron
-client_id <- Sys.getenv("SFMC_CLIENT_ID")
-client_secret <- Sys.getenv("SFMC_CLIENT_SECRET")
-subdomain <- Sys.getenv("SFMC_SUBDOMAIN")
-account_id <- Sys.getenv("SFMC_ACCOUNT_ID")
+client_id <- Sys.getenv("SMC_CLIENT_ID")
+client_secret <- Sys.getenv("SMC_CLIENT_SECRET")
+subdomain <- Sys.getenv("SMC_SUBDOMAIN")
+account_id <- Sys.getenv("SMC_ACCOUNT_ID")
 
 # Check if required environment variables are set
 if (nchar(subdomain) == 0 || nchar(client_id) == 0 || nchar(client_secret) == 0) {
-  stop("Missing required SFMC credentials in .Renviron file.")
+  stop("Missing required SMC credentials in .Renviron file.")
 }
 
 # Construct auth endpoint
