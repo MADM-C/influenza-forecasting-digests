@@ -26,8 +26,7 @@ email_df <- survey_clean |>
   group_by(email_address) |> 
   slice_tail(n = 1) |> 
   # add empty item in list to insert the HTML for the digest 
-  mutate(digest_html = NA) |> 
-  filter(email_address != "wiita036@umn.edu")
+  mutate(digest_html = NA) 
   
 # convert data frame into a list with email as the sub-list name
 email_list <- split(email_df, email_df$email_address)

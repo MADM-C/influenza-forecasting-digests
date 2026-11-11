@@ -1,7 +1,7 @@
-# ================================
-#   SALESFORCE MARKETING CLOUD   #
-#  UPDATE DATA EXTENSION RECORDS #
-# ================================
+# ==================================
+#   SALESFORCE MARKETING CLOUD     #
+#  UPDATE DATA EXTENSION RECORDS   #
+# ==================================
 
 # This script adds subscriber records and preferences from Qualtrics into
 # the SFMC data extension. The data is "upserted" so existing subscriber info
@@ -25,7 +25,7 @@ payload <- lapply(emails, function(email) {
   
   list(
     keys = list(
-      email = email
+      emailaddress = email
     ),
     values = list(
       firstname = subscriber_info[["first_name"]][1],
@@ -41,33 +41,51 @@ payload <- lapply(emails, function(email) {
 payload <- unname(payload)
 
 # ----- Define URL for posting content to data extension -----
+
 post_url <- sprintf("%shub/v1/dataevents/key:%s/rowset", rest_base_url, data_ext_key)
 
-# ----- Execute Request/Post to Data Extension -----
-post_resp <- request(post_url) |> 
-  req_headers(
-    Authorization = paste("Bearer", access_token),
-    `Content-Type` = "application/json"
-  ) |> 
-  req_body_json(payload) |> 
-  # convert any http errors to R errors for custom error troubleshooting
-  req_error(is_error = \(resp) FALSE) |> 
-  req_perform()
+# ----- Execute upsert to Data Extension -----
 
-# ----- Status Check -----
-# Custom error troubleshooting
-status_code <- resp_status(post_resp)
+# create batches for upsetting to data extension
+# helps to prevent HTTP 413 errors when pushing large HTML strings
+# payload max request size is ~5MB so need to keep the requests small
+batch_size <- 2
+chunks <- split(payload, ceiling(seq_along(payload) / batch_size))
 
-if (resp_status(post_resp) == 200) {
-  message(sprintf("Successfully upserted %d subscribers to Data Extension.", length(payload)))
-} else {
-  # Parse error response body if available
-  err_body <- tryCatch(resp_body_json(post_resp), error = function(e) "No error payload returned")
+for (b in seq_along(chunks)) {
   
-  # Print the error details to the console for debugging
-  print(err_body)
+  message(sprintf("Upserting chunk %d of %d (%d records)...", b, length(chunks), length(chunks[[b]])))
   
-  # Stop script execution immediately
-  stop(sprintf("SFMC API Request Failed with status code %d. Script execution halted.", status_code), call. = FALSE)
+  post_resp <- request(post_url) |> 
+    req_headers(
+      Authorization = paste("Bearer", access_token),
+      `Content-Type` = "application/json"
+    ) |> 
+    req_body_json(chunks[[b]]) |> 
+    req_error(is_error = \(resp) FALSE) |> # capture error body and convert to R errors
+    req_perform()
+
+  # status checks w/custom messaging
+  status_code <- resp_status(post_resp)
+  
+  if (status_code != 200){
+    # Parse error response body if available
+    err_body <- if (resp_has_body(post_resp)) {
+      tryCatch(
+        resp_body_json(post_resp), 
+        error = function(e) resp_body_string(post_resp)
+      )
+    } else {
+      "No response body returned by SFMC."
+    }
+    # Print the error details to the console for debugging
+    print(err_body)
+    # Stop script execution immediately
+    stop(sprintf("API error on batch %d with status %d. Aborting remaining batches.", b, status_code), call. = FALSE)
+  } else {
+    message(sprintf("Chunk %d successfully processed.", b))
+  }
 }
+
+message("End-to-end digest rendering and SFMC API upsert completed successfully.")
 
