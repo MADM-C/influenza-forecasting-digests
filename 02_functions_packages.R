@@ -1,6 +1,9 @@
-# ==========================
-# - Functions & Packages - #
-# ==========================
+# ============================
+#
+#   LOAD FUNCTIONS, PACKAGES
+#     AND LOCATION DATA
+#
+# ============================
 
 # This script loads functions necessary for completing data extraction and
 # data visualization for flu metrocast digests.
@@ -13,6 +16,12 @@ library(pacman)
 
 p_load("tidyverse", "htmltools", "RCurl", "janitor", "data.table",
        "qualtRics", "usethis", "arrow","httr2","jsonlite")
+
+# ----- Load Location Data -----
+
+locations <- getURL("https://raw.githubusercontent.com/reichlab/flu-metrocast/refs/heads/main/auxiliary-data/locations.csv") |>
+  read_csv() |> 
+  dplyr::filter(location_type %in% c("hsa_nci_id","nc_flu_region_id","ut_region_id"))
 
 # ----- Functions to Clean Qualtrics Survey Data ----
 

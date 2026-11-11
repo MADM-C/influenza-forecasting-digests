@@ -1,5 +1,7 @@
 # ==========================
-# ------ Qualtrics ------- #
+#
+#         QUALTRICS
+#
 # ==========================
 
 # This script pulls survey data from Qualtrics using the qualtRics package and

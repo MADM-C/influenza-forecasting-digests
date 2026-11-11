@@ -1,6 +1,8 @@
 # ==================================
-#   SALESFORCE MARKETING CLOUD     #
-#  UPDATE DATA EXTENSION RECORDS   #
+#
+#   SALESFORCE MARKETING CLOUD     
+#  UPDATE DATA EXTENSION RECORDS  
+#
 # ==================================
 
 # This script adds subscriber records and preferences from Qualtrics into

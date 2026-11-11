@@ -1,5 +1,8 @@
 # ==========================
-# --- Configure Inputs --- #
+#
+#     CONFIGURE INPUTS
+#     EXECUTE PIPELINE
+#
 # ==========================
 
 # Tell R to make custom reports for each respondent in email list

@@ -1,6 +1,8 @@
 # ==============================
-#   AUTHENTICATE CREDENTIALS   #
-#  SALESFORCE MARKETING CLOUD  #
+#
+#   AUTHENTICATE CREDENTIALS   
+#  SALESFORCE MARKETING CLOUD  
+#
 # ==============================
 
 # This script connects with SalesForce Marketing Cloud (SMC) using the

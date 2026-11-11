@@ -1,10 +1,20 @@
-# ==========================
-# - Definitions/Overview - #
-# --- Text for Reports --- #
-# ==========================
+# ============================
+#
+#       DIGEST CONTENT
+#     IMAGES & LARGE TEXT
+#
+# ============================
 
-# Script containing the large text descriptions (e.g., definitions, purpose
-# statement) that are included in the weekly_digest_template
+# Script that renders the plots for all states and metro areas along with the
+# large text descriptions that are used in the digest template
+
+# ----- State Plots -----
+
+
+
+# ------ Metro Plots -----
+
+
 
 # Define links (ensure protocol like https:// is present)
 metrocasthub_link <- '<a href="https://reichlab.io/metrocast-dashboard/forecast" target="_blank">Flu MetroCast Hub</a>'
