@@ -1,7 +1,7 @@
 ---
 output: 
-  github_document: 
-  html_preview: true
+  html_document: 
+    self_contained: true
 params:
   my_states: NULL
   my_metros: NULL
@@ -30,9 +30,12 @@ source("06_text_for_template.R")
 
 ```
 
-![](../logos/combo-logo.png)
+<div style="text-align: center;">
 
 ## Flu MetroCast Hub: Forecasting Digest for `r paste(fmt_date(reference_date))`
+
+------------------------------------------------------------------------
+</div>
 
 ```{r include = T, results = "asis", fig.align = "center", fig.width=12, fig.height = 7}
 
@@ -89,6 +92,7 @@ if (!purrr::is_empty(my_states)) {
 }
 
 ```
+
 
 ```{r include = T, results = "asis"}
 

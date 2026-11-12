@@ -1,5 +1,8 @@
 # ==========================
-# --- Configure Inputs --- #
+#
+#     CONFIGURE INPUTS
+#     EXECUTE PIPELINE
+#
 # ==========================
 
 # Tell R to make custom reports for each respondent in email list
@@ -22,36 +25,68 @@ season_end   <- as.Date("2027/06/30")
 # ----- Create a custom report for each respondent -----
 
 # select only the most recent qualtrics entry for each email
-email_df <- survey_clean |> group_by(email_address) |> slice_tail(n = 1)
-
+email_df <- survey_clean |> 
+  group_by(email_address) |> 
+  slice_tail(n = 1) |> 
+  # add empty item in list to insert the HTML for the digest 
+  mutate(digest_html = NA) 
+  
 # convert data frame into a list with email as the sub-list name
-email_list <- setNames(split(email_df, seq(nrow(email_df))), email_df$email_address)
+email_list <- split(email_df, email_df$email_address)
 
-# cycle through email list to pull selected location inputs
+# cycle through email list to pull selected location inputs and render reports
 
-for (i in 1:length(email_list)) {
+for (email_key in names(email_list)) {
   
-  my_email <- email_list[[i]][1,"email_address"]
-  print(my_email)
+  # extract single row tibble for each email and save as temporary sub_df
+  sub_df <- email_list[[email_key]]
   
-  my_states <- email_list[[i]][1,"my_states"] |> pull() 
-  my_states <- unlist(strsplit(my_states, split = ","))
+  my_email <- sub_df[["email_address"]][1]
+  message(paste("Processing index", i, ":", my_email))
+  
+  # Extract states
+  raw_states <- sub_df[["my_states"]][1]
+  my_states  <- if (!is.na(raw_states) && nchar(raw_states) > 0) {
+    trimws(unlist(strsplit(raw_states, split = ",")))
+  } else {
+    character(0)
+  }
   print(my_states)
   
-  my_metros <- email_list[[i]][1, "my_metros"] |> pull()
-  my_metros <- unlist(strsplit(my_metros, split = ","))
+  # Extract metros
+  raw_metros <- sub_df[["my_metros"]][1]
+  my_metros  <- if (!is.na(raw_metros) && nchar(raw_metros) > 0) {
+    trimws(unlist(strsplit(raw_metros, split = ",")))
+  } else {
+    character(0)
+  }
   print(my_metros)
 
   rmarkdown::render(
     input = "weekly_digest_template.Rmd",
-    output_file = paste0(my_email,".md"),
+    output_format = "html_document",
+    output_file = paste0(my_email,".html"),
     output_dir = "output/",
     params = list(my_states = my_states,
                   my_metros = my_metros,
                   current_date = current_date,
                   season_start = season_start,
-                  season_end = season_end)
+                  season_end = season_end),
+    quiet = TRUE
   )
-
+  
+  # path to rendered html
+  html_file <- file.path("output", paste0(my_email, ".html"))
+  
+  # parse html as single character string
+  html_content <- paste(readLines(html_file, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  # Simple regex whitespace minification
+  html_content <- gsub(">\\s+<", "><", html_content)
+  
+  # mutate temporary dataframe
+  sub_df$digest_html <- html_content
+  
+  # assign updated data frame back to the list position
+  email_list[[email_key]] <- sub_df
+  
 }
-

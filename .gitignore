@@ -41,3 +41,9 @@ output/*
 
 .secrets
 
+# ignore trends classification 
+epidemic_trends_classification.Rmd
+epidemic_trends_classification.html
+
+# ignore logo folder - not needed w/SMC integration
+logos/

@@ -1,5 +1,7 @@
 # ==========================
-# ------ Qualtrics ------- #
+#
+#         QUALTRICS
+#
 # ==========================
 
 # This script pulls survey data from Qualtrics using the qualtRics package and
@@ -9,8 +11,8 @@
 # use the below code from the qualtrics package or add to file manually
 
 # qualtrics_api_credentials(
-#   api_key = "YOUR_API_TOKEN_HERE",
-#   base_url = "yourdatacenterid.qualtrics.com",
+#   api_key = Sys.getenv("QUALTRICS_API_KEY"),
+#   base_url = Sys.getenv("QUALTRICS_BASE_URL"),
 #   install = TRUE
 # )
 
@@ -44,7 +46,8 @@ survey_data <- survey_data_raw |>
     forecast_level = q5) |> 
   mutate(organization_type = ifelse(organization_type == "Other (please specify)",
                                     paste0(organization_type_7_text),
-                                    paste0(organization_type))) |> 
+                                    paste0(organization_type)),
+         organization_name = ifelse(is.na(organization_name), "Not Provided", paste0(organization_name))) |> 
   select(-organization_type_7_text)
 
 # ----- Fix Names for North Carolina, Utah, NYC, Oregon -----

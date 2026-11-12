@@ -1,5 +1,7 @@
 # =====================================
-# ---- Metrocast Data Extraction ---- #
+#
+#    METROCAST DATA EXTRACTION
+#
 # =====================================
 
 # This script pulls the latest ensemble forecasts from Flu MetroCast Hub for
@@ -22,8 +24,7 @@ season_end <- params$season_end
 # ----- Pull Location Information -----
 
 # Read in list of locations included in metrocast forecasts
-my_locations <- getURL("https://raw.githubusercontent.com/reichlab/flu-metrocast/refs/heads/main/auxiliary-data/locations.csv") |>
-  read_csv() |>
+location |> 
   dplyr::filter(location %in% my_states | location %in% my_metros) |>
   dplyr::select(location, state, location_name, location_type, hsa_counties, state_abb) #|> 
   
