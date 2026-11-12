@@ -11,11 +11,13 @@
 
 source("02_functions_packages.R")
 source("03_qualtrics.R")
+source("04_metrocast_data.R")
 
 # ----- Set Season/Date Information -----
 
 # Update Date for File Pulls
 current_date <- as.Date("2026/10/30")#Sys.Date()
+reference_date <- get_reference_date(current_date)
 
 # Set flu season start and end dates
 # Note: no forecasts exist before 2025-11-22 — hub season had not started.

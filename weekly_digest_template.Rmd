@@ -25,9 +25,6 @@ knitr::opts_chunk$set(
 	message = FALSE,
 	warning = FALSE
 )
-source("05_metrocast_data_cleaning.R")
-source("06_text_for_template.R")
-
 ```
 
 <div style="text-align: center;">

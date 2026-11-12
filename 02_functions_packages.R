@@ -21,7 +21,8 @@ p_load("tidyverse", "htmltools", "RCurl", "janitor", "data.table",
 
 locations <- getURL("https://raw.githubusercontent.com/reichlab/flu-metrocast/refs/heads/main/auxiliary-data/locations.csv") |>
   read_csv() |> 
-  dplyr::filter(location_type %in% c("hsa_nci_id","nc_flu_region_id","ut_region_id"))
+  dplyr::filter(location_type %in% c("hsa_nci_id","nc_flu_region_id","ut_region_id")) |> 
+  dplyr::select(location, state, state_abb, location_name, hsa_counties)
 
 # ----- Functions to Clean Qualtrics Survey Data ----
 
