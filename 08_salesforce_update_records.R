@@ -51,7 +51,7 @@ post_url <- sprintf("%shub/v1/dataevents/key:%s/rowset", rest_base_url, data_ext
 # create batches for upsetting to data extension
 # helps to prevent HTTP 413 errors when pushing large HTML strings
 # payload max request size is ~5MB so need to keep the requests small
-batch_size <- 2
+batch_size <- 1
 chunks <- split(payload, ceiling(seq_along(payload) / batch_size))
 
 for (b in seq_along(chunks)) {

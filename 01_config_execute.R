@@ -5,22 +5,26 @@
 #
 # ==========================
 
-# Tell R to make custom reports for each respondent in email list
-
 # ----- Source Functions and Packages Script -----
 
 source("02_functions_packages.R")
-source("03_qualtrics.R")
 
 # ----- Set Season/Date Information -----
 
 # Update Date for File Pulls
-current_date <- as.Date("2026/10/30")#Sys.Date()
+current_date <- as.Date("2026/11/06")#
+reference_date <- get_reference_date(current_date)
 
 # Set flu season start and end dates
 # Note: no forecasts exist before 2025-11-22 — hub season had not started.
 season_start <- as.Date("2026/10/01")
 season_end   <- as.Date("2027/06/30")
+
+# ----- Source Qualtrics & MetroCast Data Scripts -----
+
+source("03_qualtrics.R")
+source("04_metrocast_data.R")
+source("06_digest_content.R")
 
 # ----- Create a custom report for each respondent -----
 
@@ -66,7 +70,7 @@ for (email_key in names(email_list)) {
     input = "weekly_digest_template.Rmd",
     output_format = "html_document",
     output_file = paste0(my_email,".html"),
-    output_dir = "output/",
+    output_dir = "digests/",
     params = list(my_states = my_states,
                   my_metros = my_metros,
                   current_date = current_date,
@@ -76,7 +80,7 @@ for (email_key in names(email_list)) {
   )
   
   # path to rendered html
-  html_file <- file.path("output", paste0(my_email, ".html"))
+  html_file <- file.path("digests", paste0(my_email, ".html"))
   
   # parse html as single character string
   html_content <- paste(readLines(html_file, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
@@ -90,3 +94,9 @@ for (email_key in names(email_list)) {
   email_list[[email_key]] <- sub_df
   
 }
+
+# ----- Trigger SMC Authorization and Upset to Data Extension -----
+
+source("07_salesforce_auth.R")
+source("08_salesforce_update_records.R")
+

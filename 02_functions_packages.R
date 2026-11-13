@@ -21,9 +21,11 @@ p_load("tidyverse", "htmltools", "RCurl", "janitor", "data.table",
 
 locations <- getURL("https://raw.githubusercontent.com/reichlab/flu-metrocast/refs/heads/main/auxiliary-data/locations.csv") |>
   read_csv() |> 
-  dplyr::filter(location_type %in% c("hsa_nci_id","nc_flu_region_id","ut_region_id"))
+  dplyr::filter(location_type %in% c("hsa_nci_id","nc_flu_region_id","ut_region_id")) |> 
+  dplyr::select(location, state, state_abb, location_name, hsa_counties)
+  
 
-# ----- Functions to Clean Qualtrics Survey Data ----
+# ----- Functions to Clean Qualtrics Survey Data -----
 
 clean_survey_cols <- function(survey_df, prefix, output_col) {
   
@@ -95,75 +97,15 @@ get_reference_date <- function(current_date) {
   return(reference_date)
 }
 
-# ----- Functions for Data Cleaning  -----
-
-# Helper to pivot quantiles to wide format
-
-pivot_ensemble <- function(df) {
-  df |>
-    dplyr::filter(
-      target == "Flu ED visits pct",
-      output_type == "quantile",
-      output_type_id %in% c(0.10, 0.25, 0.5, 0.75, 0.025, 0.90, 0.975)
-    ) |>
-    mutate(
-      reference_date  = as.Date(reference_date),
-      target_end_date = as.Date(target_end_date),
-      quantile_label  = paste0("q", gsub("\\.", "", sprintf("%.3f", output_type_id)))
-    ) |>
-    pivot_wider(
-      id_cols     = c(reference_date, location, target_end_date),
-      names_from  = quantile_label,
-      values_from = value
-    ) |>
-    rename(q25 = q0250, q50 = q0500, q75 = q0750, q2.5 = q0025, q97.5 = q0975,
-           q10 = q0100, q90 = q0900)
-}
-
-# Create historical season data aligned to current year
-# For each location, shift past seasons to align with current season dates
-
-# create_historical_seasons <- function(target_df, reference_date) {
-#   current_season_year <- if (month(reference_date) >= 8) year(reference_date) else year(reference_date) - 1
-#   
-#   # Add season info to target data
-#   target_with_season <- target_df |> 
-#     mutate(
-#       season_year = if_else(month(target_end_date) >= 8,
-#                             year(target_end_date),
-#                             year(target_end_date) - 1),
-#       # Calculate days since Aug 1 of season year for alignment
-#       season_start = as.Date(paste0(season_year, "-08-01")),
-#       day_of_season = as.numeric(target_end_date - season_start)
-#     )
-#   
-#   # Get past seasons (exclude current season)
-#   past_seasons <- target_with_season |> 
-#     dplyr::filter(season_year < current_season_year) |> 
-#     mutate(
-#       # Shift dates to align with current season
-#       current_season_start = as.Date(paste0(current_season_year, "-08-01")),
-#       aligned_date = current_season_start + day_of_season,
-#       season_label = paste0(season_year, "/", (season_year + 1) %% 100)
-#     )
-#   
-#   return(past_seasons)
-# }
-
 # ----- Functions for Plots -----
 
 # Create a static plot to include in digests for each location
 
 make_static_plot <- function(loc) {
-  
-  act_loc <- actual |> dplyr::filter(location == loc) |> mutate(observation = as.numeric(observation))
-  # act_loc <- actual |> dplyr::filter(location == loc, target_end_date < reference_date) # USING FOR TESTING!!!!
-  ens_loc <- ensemble_summary |> dplyr::filter(location == loc)
-  loc_name <- my_locations |> dplyr::filter(location == loc) |> pull(location_name)
     
 ggplot() +
   geom_ribbon(
-    data = ens_loc,
+    data = location_list[[loc]]$ensemble,
     aes(
       x = target_end_date, ymin = q10, ymax = q90,
       group = reference_date, fill = "80% Prediction Interval"
@@ -171,7 +113,7 @@ ggplot() +
     alpha = 0.12
   ) +
   geom_line(
-    data = ens_loc,
+    data = location_list[[loc]]$ensemble,
     aes(
       x = target_end_date, y = median, 
       group = reference_date, color = "Forecasted Median"
@@ -179,13 +121,13 @@ ggplot() +
     linewidth = 1
   ) +
   geom_point(
-    data = ens_loc,
+    data = location_list[[loc]]$ensemble,
     aes(x = target_end_date, y = median,
         group = reference_date, color = "Forecasted Median"),
     size = 2.25
   )+
   geom_line(
-    data = act_loc,
+    data = location_list[[loc]]$actual,
     aes(
       x = target_end_date, y = observation,
       group = 1, color = "Observed"
@@ -193,7 +135,7 @@ ggplot() +
     linewidth = 1
   ) +
   geom_point(
-    data = act_loc,
+    data = location_list[[loc]]$actual ,
     aes(x = target_end_date, y = observation, color = "Observed"),
     size = 2.25
   ) + 
@@ -212,7 +154,7 @@ ggplot() +
   labs(
     title = paste(
       "Forecasts of Percentage of ED visits due to influenza in\n",
-      loc_name, "as of", fmt_date(reference_date)),
+      location_list[[loc]]$details$location_name, "as of", fmt_date(reference_date)),
     x = NULL,
     y = "Percentage of ED visits due to influenza"
   ) +
@@ -255,55 +197,47 @@ hub_forecast_link <- function(loc){
 # Functions to pull the median percent of ED visits due to flu and the 80% prediction interval (aka range)
 
 loc_current_week <- function(loc) {
-  ens_loc <- ensemble_summary |> dplyr::filter(location == loc, target_end_date == reference_date)
   
-  # 2025 - 2026
-  # q50 <- round(ens_loc$q50, 2)
-  
-  # 2026 - 2027
+  ens_loc <- location_list[[loc]]$ensemble |> dplyr::filter(target_end_date == reference_date)
+
   median <- round(ens_loc$median, 2)
   int_lower <- round(ens_loc$q10,2)
   int_upper <- round(ens_loc$q90,2)
-  
-  # 2025 - 2026
-  # return(paste0(q50, "% ", "(80% Prediction Interval: ",int_lower,"-",int_upper,"%)"))
-  
-  # 2026 - 2027
+
   return(paste0(median, "% ", "(80% Prediction Interval: ",int_lower,"-",int_upper,"%)"))
 }
 
 # Function to pull the latest actual data (1 week prior to reference date)
 loc_week_prior <- function(loc) {
-  act_loc <- actual |> dplyr::filter(location == loc, target_end_date == (reference_date - 7)) |> 
+  
+  act_loc <- location_list[[loc]]$actual |> 
+    dplyr::filter(target_end_date == (reference_date - 7)) |> 
     mutate(observation = as.numeric(observation))
+  
   return(paste0(round(act_loc$observation, 2),"% (actual data on ", fmt_date(reference_date - 7),")"))
 }
 
 # Function to pull the predicted data (3 weeks after reference date)
 loc_4wk_outlook <- function(loc) {
-  ens_loc <- ensemble_summary |> dplyr::filter(location == loc, target_end_date == (reference_date + 21))
-  # MetroCast 2025 - 2026
-  # q50 <- round(ens_loc$q50, 2)
   
-  # MetroCast 2026 - 2027
+  ens_loc <- location_list[[loc]]$ensemble |> dplyr::filter(target_end_date == (reference_date + 21))
+
   median <- round(ens_loc$median, 2)
   int_lower <- round(ens_loc$q10, 2)
   int_upper <- round(ens_loc$q90, 2)
-  
-  # MetroCast 2025 - 2026, quantiles
-  # return(paste0(q50,"% ", "(80% Prediction Interval: ", int_lower,"-",int_upper,"%)"," by the week ending ",fmt_date(reference_date + 21)))
-  
-  # MetroCast 2026 - 2027, sample
+
   return(paste0(median,"% ", "(80% Prediction Interval: ", int_lower,"-",int_upper,"%)"," by the week ending ",fmt_date(reference_date + 21)))
 }
 
 # Function to describe the data trend from 1 week prior to 3 weeks ahead
-# Note: should implement some form of threshold for describing these changes - small percentages aren't always meaningfully different
 
 descriptor <- function(loc) {
-  act_loc <- actual |> dplyr::filter(location == loc, target_end_date == (reference_date - 7)) |> 
+  
+  act_loc <- location_list[[loc]]$actual |> 
+    dplyr::filter(target_end_date == (reference_date - 7)) |> 
     mutate(observation = as.numeric(observation))
-  ens_loc <- ensemble_summary |> dplyr::filter(location == loc, , target_end_date == (reference_date + 21))
+  
+  ens_loc <- location_list[[loc]]$ensemble |>  dplyr::filter(target_end_date == (reference_date + 21))
   
   if (act_loc$observation > ens_loc$median) { 
     return("a decrease")
@@ -318,7 +252,7 @@ descriptor <- function(loc) {
 
 missing_actual_data <- function(loc) {
   
-  actual_observation <- actual |> dplyr::filter(location == loc, target_end_date == (reference_date - 7)) |> pull(observation)
+  actual_observation <- location_list[[loc]]$actual |> dplyr::filter(target_end_date == (reference_date - 7)) |> pull(observation)
   
   if (actual_observation == "Data Not Available") {
     return(TRUE)
