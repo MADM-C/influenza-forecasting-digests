@@ -15,9 +15,10 @@
 blank_template <- list(
   ensemble = NULL,
   actual = NULL,
-  detail = NULL,
+  details = NULL,
   plot = NULL,
-  interpretations = NULL,
+  current_week = NULL,
+  four_week = NULL
 )
 
 location_list <- setNames(replicate(length(locations$location), blank_template, simplify = FALSE),

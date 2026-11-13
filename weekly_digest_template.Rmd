@@ -1,7 +1,5 @@
 ---
-output: 
-  html_document: 
-    self_contained: true
+output: html_fragment
 params:
   my_states: NULL
   my_metros: NULL
@@ -46,18 +44,12 @@ if (!purrr::is_empty(my_states)) {
   for (i in 1:length(my_states)) {
     
     # print the state name
-    loc_name <- my_locations |> filter(location == my_states[i]) |> distinct(location_name) |> pull()
-    loc_state_abb <- my_locations |> filter(location == my_states[i]) |> 
-      distinct(location_name, .keep_all = TRUE) |> pull(state_abb)
+    loc_name <- location_list[[my_states[i]]]$details |> pull(location_name)
+    loc_state_abb <- location_list[[my_states[i]]]$details |> pull(state_abb)
     cat(paste("<center><strong><u>",loc_name,"</u></strong></center>","\n\n"))
     
     # print current week median, range and forecast link
-    current_week <- loc_current_week(my_states[i])
-    forecast_link <- hub_forecast_link(my_states[i])
-    cat(paste0("- ","<strong>","This week's ",paste0('<a href = "',forecast_link,'">forecast</a>'),
-              ": ","</strong>",current_week,
-              " of ED visits are forecasted to be due to influenza the week ending ", 
-              paste(fmt_date(reference_date)),".","\n\n"))
+    cat(location_list[[my_states[i]]]$current_week)
     
     # if else statement to handle missing data
     if (isTRUE(missing_actual_data(my_states[i]))) {
@@ -65,25 +57,33 @@ if (!purrr::is_empty(my_states)) {
       cat(paste0("- ", "<strong>","4 week outlook: ","</strong>", 
                 "Actual data for recent weeks are currently unavailable.","\n\n"))
       
-    # create statewide plot for each selected state
-    plot <- make_static_plot(my_states[i])
-    print(plot)
-    cat(paste("\n\n"))
+    # statewide plot for each selected state
+      
+      # URL
+      img_url <- "https://raw.githubusercontent.com/reichlab/metrocast-dashboard/main/pages/img/nsspplot.png"
+      
+      # caption text
+      caption_text <- "Temporary Image"
+      
+      # render
+      cat(paste0('<img src="', img_url, '" alt="', caption_text,'"/>\n\n'))
       
     } else { # if actual data for prior week is NOT missing
     
     # print prior week and 4 week outlook with description
-    trend <- descriptor(my_states[i])
-    prior_week <- loc_week_prior(my_states[i])
-    forecasted4wk <- loc_4wk_outlook(my_states[i])
-    cat(paste0("- ", "<strong>","4 week outlook: ","</strong>", "Models point to ","<strong>",trend,"</strong>",
-              " in the percent of ED visits due to influenza from ", prior_week, " to a predicted ",
-              forecasted4wk),".","\n\n")
+    cat(location_list[[my_states[i]]]$four_week)
     
-    # create statewide plot for each selected state
-    plot <- make_static_plot(my_states[i])
-    print(plot)
-    cat(paste("\n\n"))
+    # statewide plot for each selected state
+      
+      # URL
+      img_url <- "https://raw.githubusercontent.com/reichlab/metrocast-dashboard/main/pages/img/nsspplot.png"
+      
+      # caption text
+      caption_text <- "Temporary Image"
+      
+      # render
+      cat(paste0('<img src="', img_url, '" alt="', caption_text,'"/>\n\n'))
+      
     }
   }
 }
@@ -107,13 +107,13 @@ if (!purrr::is_empty(my_metros)) {
   for (i in 1:length(my_metros)) {
     
     # print the metro area name
-    loc_name <- my_locations |> filter(location == my_metros[i]) |> distinct(location_name) |> pull()
-    loc_state_abb <- my_locations |> filter(location == my_metros[i]) |> distinct(state_abb) |> pull()
+    loc_name <- location_list[[my_metros[i]]]$details |> pull(location_name) # FIX LOCATION NAME
+    loc_state_abb <- location_list[[my_metros[i]]]$details |> pull(state_abb)
     
     # pull counties that are included in the metro area
-    counties <- my_locations |> filter(location == my_metros[i]) |> distinct(hsa_counties) |> pull()
+    counties <- location_list[[my_metros[i]]]$details |>  pull(hsa_counties)
     
-    cat(paste0("<strong><u>",loc_name,", ",loc_state_abb,"</u></strong>","\n\n"))
+    cat(paste0("<strong><u>",loc_name,"</u></strong>","\n\n"))
     cat(paste0("<strong>", "Counties Included: ","</strong>", counties, "\n\n"))
     
     # create side-by-side formatting
@@ -121,11 +121,7 @@ if (!purrr::is_empty(my_metros)) {
     cat(paste('<div class = "column">',"\n\n"))
     
     # print current week median, range and forecast link
-    current_week <- loc_current_week(my_metros[i])
-    forecast_link <- hub_forecast_link(my_metros[i])
-    cat(paste0("- ","<strong>","This week's ",paste0('<a href = "',forecast_link,'">forecast</a>'),
-              ": ","</strong>",current_week,
-              " of ED visits are forecasted to be due to influenza the week ending ", paste(fmt_date(reference_date)),".","\n\n"))
+    cat(location_list[[my_metros[i]]]$current_week)
     
     
     # if else statement to handle missing data
@@ -138,10 +134,15 @@ if (!purrr::is_empty(my_metros)) {
       cat(paste("</div>","\n\n"))
       cat(paste('<div class = "column">', "\n\n"))
       
-      # create plot for each metro location
-      plot <- make_static_plot(my_metros[i])
-      print(plot)
-      cat(paste("\n\n"))
+      # plot for each metro location
+      # URL
+      img_url <- "https://raw.githubusercontent.com/reichlab/metrocast-dashboard/main/pages/img/nsspplot.png"
+      
+      # caption text
+      caption_text <- "Temporary Image"
+      
+      # render
+      cat(paste0('<img src="', img_url, '" alt="', caption_text,'"/>\n\n'))
       
       # close side-by-side formatting
       cat(paste("</div>", "\n\n"))
@@ -150,21 +151,21 @@ if (!purrr::is_empty(my_metros)) {
     } else { # if actual data for prior week is NOT missing
     
     # print prior week and 4 week outlook with description
-    trend <- descriptor(my_metros[i])
-    prior_week <- loc_week_prior(my_metros[i])
-    forecasted4wk <- loc_4wk_outlook(my_metros[i])
-    cat(paste("- ", "<strong>","4 week outlook: ","</strong>", " Models point to ","<strong>",trend,"</strong>",
-              " in the percent of ED visits due to influenza from ", prior_week, " to a predicted ",
-              forecasted4wk),".","\n\n")
+    cat(location_list[[my_metros[i]]]$four_week)
     
     # side-by-side formatting - bullets to the left of figure
     cat(paste("</div>","\n\n"))
     cat(paste('<div class = "column">', "\n\n"))
     
-    # create plot for each metro location
-    plot <- make_static_plot(my_metros[i])
-    print(plot)
-    cat(paste("\n\n"))
+    # plot for each metro location
+    # URL
+    img_url <- "https://raw.githubusercontent.com/reichlab/metrocast-dashboard/main/pages/img/nsspplot.png"
+      
+    # caption text
+    caption_text <- "Temporary Image"
+      
+    # render
+    cat(paste0('<img src="', img_url, '" alt="', caption_text,'"/>\n\n'))
    
    # close side-by-side formatting
    cat(paste("</div>", "\n\n"))
@@ -172,12 +173,8 @@ if (!purrr::is_empty(my_metros)) {
       
     }
   }
-} else {
+} else { 
   cat(paste("End of Report"))
 }
 
 ```
-
-<center>
-
-Additional technical details are [online](https://reichlab.io/metrocast-dashboard/). For questions, please contact: [madmc\@umn.edu](madmc@umn.edu).

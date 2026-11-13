@@ -7,25 +7,55 @@
 # Script that renders the plots and forecast interpretations for all states and
 # metro areas along with the large text descriptions that are used in the digest template.
 
-# =============================
-# FORECAST PLOTS
-# =============================
+# =================================
+# FORECAST PLOTS & INTERPRETATIONS
+# =================================
 
-# ----- STATEWIDE -----
+for (loc in names(location_list)) {
+  
+  # ----- forecast plot -----
+  
+  location_list[[loc]]$plot <- make_static_plot(loc)
+  
+  # save plots to output folder
+  
+  ggsave(
+    filename = file.path("output", paste0(loc, ".png")),
+    plot = location_list[[loc]]$plot
+  )
+  
+  # ----- current week -----
+  
+  current_week <- loc_current_week(loc)
+  forecast_link <- hub_forecast_link(loc)
+  # store only the interpretation text in the list
+  location_list[[loc]]$current_week <- paste0("- ","<strong>","This week's ",paste0('<a href = "',forecast_link,'">forecast</a>'),
+             ": ","</strong>",current_week,
+             " of ED visits are forecasted to be due to influenza the week ending ", 
+             paste(fmt_date(reference_date)),".","\n\n")
 
-# ------ METRO AREA -----
-
-# =============================
-# FORECAST INTERPRETATIONS
-# =============================
-
-# ----- STATEWIDE -----
-
-# ------ METRO AREA -----
+  
+  # ----- 4wk outlook -----
+  
+  trend <- descriptor(loc)
+  prior_week <- loc_week_prior(loc)
+  forecasted4wk <- loc_4wk_outlook(loc)
+  # store only the interpretation text in the list
+  location_list[[loc]]$four_week <- paste0("- ", "<strong>","4 week outlook: ","</strong>", "Models point to ","<strong>",trend,"</strong>",
+             " in the percent of ED visits due to influenza from ", prior_week, " to a predicted ",
+             forecasted4wk,".","\n\n")
+}
 
 # ============================================
 # DIGEST PURPOSE, DEFINITIONS, LINKS
 # ============================================
+
+# ----- Define links -----
+metrocasthub_link <- '<a href="https://reichlab.io/metrocast-dashboard/forecast" target="_blank">Flu MetroCast Hub</a>'
+hsa_link <- '<a href="https://data.cdc.gov/Public-Health-Surveillance/NSSP-Emergency-Department-Visit-Trajectories-by-St/rdmq-nq56/about_data" target="_blank">Health Service Area (HSA)</a>'
+utah_link <- '<a href="https://dhhs.utah.gov/" target="_blank">Utah</a>'
+ny_link <- '<a href="https://github.com/nychealth/respiratory-illness-data/blob/main/data/ED_data_influenza.csv" target="_blank">New York</a>' 
+nc_link <- '<a href="https://www.dph.ncdhhs.gov/" target="_blank">North Carolina</a>'
 
 # ----- OVERVIEW -----
 

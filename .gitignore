@@ -34,16 +34,10 @@ docs/
 po/*~
 # RStudio Connect folder
 rsconnect/
-# Ignore everything inside the output folder
-output/*
+# Ignore everything inside the digest folder - this is where reports go
+digests/*
 # Force Git to track the hidden placeholder file inside it
 !output/.gitkeep
-
 .secrets
-
-# ignore trends classification 
-epidemic_trends_classification.Rmd
-epidemic_trends_classification.html
-
-# ignore logo folder - not needed w/SMC integration
-logos/
+# ignore testing/miscellaneous folder
+testing_misc/
