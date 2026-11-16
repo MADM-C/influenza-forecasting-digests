@@ -16,7 +16,7 @@ data_ext_key <- Sys.getenv("DATA_EXTENSION_KEY")
 rest_base_url <- Sys.getenv("REST_BASE_URL")
 
 # ----- Construct payload with subscriber info from Qualtrics -----
-emails <- names(email_list)
+emails <- names(email_list)[4] # TESTING W/ JUST MY EMAIL
 
 payload <- lapply(emails, function(email) {
   
@@ -34,7 +34,8 @@ payload <- lapply(emails, function(email) {
       lastname = subscriber_info[["last_name"]][1],
       orgtype = subscriber_info[["organization_type"]][1],
       orgname = subscriber_info[["organization_name"]][1],
-      CustomHTML = subscriber_info[["digest_html"]][1]
+      CustomHTML = subscriber_info[["digest_html"]][1],
+      referencedate = subscriber_info[["reference_date"]][1]
     )
   )
 })
@@ -51,7 +52,7 @@ post_url <- sprintf("%shub/v1/dataevents/key:%s/rowset", rest_base_url, data_ext
 # create batches for upsetting to data extension
 # helps to prevent HTTP 413 errors when pushing large HTML strings
 # payload max request size is ~5MB so need to keep the requests small
-batch_size <- 1
+batch_size <- 25
 chunks <- split(payload, ceiling(seq_along(payload) / batch_size))
 
 for (b in seq_along(chunks)) {

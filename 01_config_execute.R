@@ -33,7 +33,8 @@ email_df <- survey_clean |>
   group_by(email_address) |> 
   slice_tail(n = 1) |> 
   # add empty item in list to insert the HTML for the digest 
-  mutate(digest_html = NA) 
+  mutate(digest_html = NA,
+         reference_date = reference_date) 
   
 # convert data frame into a list with email as the sub-list name
 email_list <- split(email_df, email_df$email_address)
@@ -68,7 +69,7 @@ for (email_key in names(email_list)) {
 
   rmarkdown::render(
     input = "weekly_digest_template.Rmd",
-    output_format = "html_document",
+    output_format = rmarkdown::html_fragment(self_contained = FALSE),
     output_file = paste0(my_email,".html"),
     output_dir = "digests/",
     params = list(my_states = my_states,
@@ -83,9 +84,35 @@ for (email_key in names(email_list)) {
   html_file <- file.path("digests", paste0(my_email, ".html"))
   
   # parse html as single character string
-  html_content <- paste(readLines(html_file, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  # Simple regex whitespace minification
-  html_content <- gsub(">\\s+<", "><", html_content)
+  html_content <- paste(readLines(html_file, warn = FALSE, encoding = "UTF-8"), collapse = "")
+  
+  html_content <- paste(readLines(html_file, warn = FALSE, encoding = "UTF-8"), collapse = " ")
+  
+  # Remove HTML comments
+  html_content <- gsub("<!--.*?-->", "", html_content)
+  
+  # Collapse whitespace ONLY adjacent to block-level tags (preserves spaces around <a>, <strong>, etc.)
+  block_tags <- "html|head|body|div|p|h[1-6]|ul|ol|li|table|thead|tbody|tr|th|td|blockquote|pre|hr|br|section|header|footer"
+  html_content <- gsub(paste0("\\s+(</?(?:", block_tags, ")\\b[^>]*>)"), "\\1", html_content, perl = TRUE)
+  html_content <- gsub(paste0("(</?(?:", block_tags, ")\\b[^>]*>)\\s+"), "\\1", html_content, perl = TRUE)
+  
+  # Collapse multiple internal spaces into one
+  html_content <- gsub("\\s{2,}", " ", html_content)
+  
+  # Strip unused Pandoc IDs and classes
+  html_content <- gsub('\\s+(id|data-[a-z0-9-]+)="[^"]*"', "", html_content)
+  html_content <- gsub('\\s+class="section[^"]*"', "", html_content)
+  
+  # Unwrap empty <span> tags
+  html_content <- gsub("<span>|</span>", "", html_content)
+  
+  # Add warning about byte size for html content
+  byte_size <- nchar(html_content, type = "bytes")
+  message("Payload size: ", round(byte_size / 1024, 2), " KB")
+  
+  if (byte_size > 85000) {
+    warning("Approaching Gmail's 102 KB clipping threshold after SFMC tracking overhead.")
+  }
   
   # mutate temporary dataframe
   sub_df$digest_html <- html_content

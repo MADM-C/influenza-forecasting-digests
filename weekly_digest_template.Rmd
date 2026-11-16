@@ -25,13 +25,6 @@ knitr::opts_chunk$set(
 )
 ```
 
-<div style="text-align: center;">
-
-## Flu MetroCast Hub: Forecasting Digest for `r paste(fmt_date(reference_date))`
-
-------------------------------------------------------------------------
-</div>
-
 ```{r include = T, results = "asis", fig.align = "center", fig.width=12, fig.height = 7}
 
 if (!purrr::is_empty(my_states)) {
