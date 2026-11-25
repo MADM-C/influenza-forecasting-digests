@@ -33,13 +33,13 @@ github_ensemble_url <- str_c(base_ensemble_url, reference_date,"-epiENGAGE-ensem
 latest_data_url <- "https://raw.githubusercontent.com/reichlab/flu-metrocast/refs/heads/main/target-data/latest-data.csv"
 
 # ----- Read in Full Data Files -----
-ensemble_all <- read_parquet(github_ensemble_url) |> 
+ensemble_all <- read_parquet(github_ensemble_url) |>
   dplyr::filter(location %in% locations$location)
 
 actual_all <- getURL(latest_data_url) |>
   read_csv() |>
   dplyr::filter(location %in% locations$location,
-                target == "Flu ED visits pct") |>
+                target %in% c("Flu ED visits pct","Flu hosp admits")) |>
   mutate(target_end_date = as.Date(target_end_date)) |> 
   dplyr::filter(target_end_date >= season_start)
 
@@ -81,9 +81,11 @@ for (loc in names(location_list)) {
     location_list[[loc]]$actual <- actual_all |> 
       dplyr::filter(location == loc)
   } else {
+    
     missing_row <- data.frame(target_end_date = prior_week,
                               location = loc,
-                              target = "Flu ED visits pct",
+                              target = paste(ifelse(metric(loc) == "Influenza hospital admissions", 
+                                                    "Flu ED visits pct", "Flu hosp admits")),
                               observation = "Data Not Available")
     
     location_list[[loc]]$actual <- actual_all |> 

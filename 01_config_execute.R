@@ -12,7 +12,7 @@ source("02_functions_packages.R")
 # ----- Set Season/Date Information -----
 
 # Update Date for File Pulls
-current_date <- as.Date("2026/11/06")#
+current_date <- as.Date("2026/11/13")
 reference_date <- get_reference_date(current_date)
 
 # Set flu season start and end dates
@@ -20,13 +20,8 @@ reference_date <- get_reference_date(current_date)
 season_start <- as.Date("2026/10/01")
 season_end   <- as.Date("2027/06/30")
 
-# ----- Source Qualtrics & MetroCast Data Scripts -----
-
+# ----- Qualtrics -----
 source("03_qualtrics.R")
-source("04_metrocast_data.R")
-source("06_digest_content.R")
-
-# ----- Create a custom report for each respondent -----
 
 # select only the most recent qualtrics entry for each email
 email_df <- survey_clean |> 
@@ -38,6 +33,13 @@ email_df <- survey_clean |>
   
 # convert data frame into a list with email as the sub-list name
 email_list <- split(email_df, email_df$email_address)
+
+# ----- MetroCast Data -----
+source("04_metrocast_data.R")
+
+source("06_digest_content.R")
+
+# ----- Create a custom report for each respondent -----
 
 # cycle through email list to pull selected location inputs and render reports
 
@@ -66,7 +68,7 @@ for (email_key in names(email_list)) {
     character(0)
   }
   print(my_metros)
-
+  
   rmarkdown::render(
     input = "weekly_digest_template.Rmd",
     output_format = rmarkdown::html_fragment(self_contained = FALSE),
@@ -84,8 +86,6 @@ for (email_key in names(email_list)) {
   html_file <- file.path("digests", paste0(my_email, ".html"))
   
   # parse html as single character string
-  html_content <- paste(readLines(html_file, warn = FALSE, encoding = "UTF-8"), collapse = "")
-  
   html_content <- paste(readLines(html_file, warn = FALSE, encoding = "UTF-8"), collapse = " ")
   
   # Remove HTML comments
@@ -122,8 +122,18 @@ for (email_key in names(email_list)) {
   
 }
 
-# ----- Trigger SMC Authorization and Upset to Data Extension -----
+# ----- Trigger SMC Authorization -----
 
 source("07_salesforce_auth.R")
+
+# ----- Upset TEST info to SMC -----
+
+emails <- names(email_list)[9] #switch to MADMC general email
+data_ext_key <- Sys.getenv("TEST_DATA_EXTENSION_KEY")
 source("08_salesforce_update_records.R")
 
+# ----- Upset ALL Subscriber Info to SMC -----
+
+emails <- names(email_list)
+data_ext_key <- Sys.getenv("DATA_EXTENSION_KEY")
+source("08_salesforce_update_records.R")

@@ -21,8 +21,29 @@ p_load("tidyverse", "htmltools", "RCurl", "janitor", "data.table",
 
 locations <- getURL("https://raw.githubusercontent.com/reichlab/flu-metrocast/refs/heads/main/auxiliary-data/locations.csv") |>
   read_csv() |> 
-  dplyr::filter(location_type %in% c("hsa_nci_id","nc_flu_region_id","ut_region_id")) |> 
+  # dplyr::filter(location_type %in% c("hsa_nci_id","nc_flu_region_id","ut_region_id")) |> 
   dplyr::select(location, state, state_abb, location_name, hsa_counties)
+
+# clean location names
+
+locations$location_name_mod <- stringr::str_to_title(locations$location)
+
+locations$location_name_mod <- if_else(stringr::str_detect(locations$location_name_mod, "St-") == TRUE,
+                           stringr::str_replace_all(locations$location_name_mod, pattern = "-", replacement = ". "),
+                           stringr::str_replace_all(locations$location_name_mod, pattern = "-", replacement = " "))
+
+locations <- locations |> 
+  dplyr::mutate(location_name_mod = case_when(
+    !location %in% c("nenc","senc","fay-area","rtp-area","wnc","clt-area","portland-or")~paste0(location_name_mod),
+    location == "nenc"~"Northeastern",
+    location == "senc"~"Southeastern",
+    location == "fay-area"~"Fayetteville Area",
+    location == "rtp-area"~"Research Triangle Park Area",
+    location == "wnc"~"Western",
+    location == "clt-area"~"Charlotte Area",
+    location == "portland-or"~"Portland"
+    
+  ))
   
 
 # ----- Functions to Clean Qualtrics Survey Data -----
@@ -97,6 +118,21 @@ get_reference_date <- function(current_date) {
   return(reference_date)
 }
 
+# ----- Pull Surveillance Metric Type -----
+# CA = Influenza hospital admissions
+# All Others = Percentage of ED visits due to influenza
+
+metric <- function(loc) {
+  
+  if (loc %in% c("california","bay-area","central-california","greater-sierra-sacramento",
+                 "los-angeles","rural-north","southern-california")) {
+    metric <- "Influenza hospital admissions"
+  } else {
+    metric <- "Percentage of ED visits due to influenza"
+  }
+  return(metric)
+}
+
 # ----- Functions for Plots -----
 
 # Create a static plot to include in digests for each location
@@ -153,10 +189,10 @@ ggplot() +
   scale_y_continuous(labels = scales::label_number(suffix = "%")) +
   labs(
     title = paste(
-      "Forecasts of Percentage of ED visits due to influenza in\n",
-      location_list[[loc]]$details$location_name, "as of", fmt_date(reference_date)),
+      "Forecasts of ", metric(loc),"in\n",
+      location_list[[loc]]$details$location_name_mod, "as of", fmt_date(reference_date)),
     x = NULL,
-    y = "Percentage of ED visits due to influenza"
+    y = metric(loc)
   ) +
   theme_bw(base_size = 12) +
   theme(
@@ -203,8 +239,12 @@ loc_current_week <- function(loc) {
   median <- round(ens_loc$median, 2)
   int_lower <- round(ens_loc$q10,2)
   int_upper <- round(ens_loc$q90,2)
-
-  return(paste0(median, "% ", "(80% Prediction Interval: ",int_lower,"-",int_upper,"%)"))
+  
+  if (metric(loc) == "Influenza hospital admissions") {
+    return(paste0(median," (80% Prediction Interval: ",int_lower,"-",int_upper,")"))
+  } else {
+    return(paste0(median, "% ", "(80% Prediction Interval: ",int_lower,"-",int_upper,"%)")) 
+  }
 }
 
 # Function to pull the latest actual data (1 week prior to reference date)
@@ -214,7 +254,11 @@ loc_week_prior <- function(loc) {
     dplyr::filter(target_end_date == (reference_date - 7)) |> 
     mutate(observation = as.numeric(observation))
   
-  return(paste0(round(act_loc$observation, 2),"% (actual data on ", fmt_date(reference_date - 7),")"))
+  if (metric(loc) == "Influenza hospital admissions") {
+    return(paste0(round(act_loc$observation, 2)," (actual data on ", fmt_date(reference_date - 7),")")) 
+  } else {
+    return(paste0(round(act_loc$observation, 2),"% (actual data on ", fmt_date(reference_date - 7),")")) 
+  }
 }
 
 # Function to pull the predicted data (3 weeks after reference date)
@@ -225,8 +269,12 @@ loc_4wk_outlook <- function(loc) {
   median <- round(ens_loc$median, 2)
   int_lower <- round(ens_loc$q10, 2)
   int_upper <- round(ens_loc$q90, 2)
-
-  return(paste0(median,"% ", "(80% Prediction Interval: ", int_lower,"-",int_upper,"%)"," by the week ending ",fmt_date(reference_date + 21)))
+  
+  if (metric(loc) == "Influenza hospital admissions") {
+    return(paste0(median, " (80% Prediction Interval: ", int_lower,"-",int_upper,")"," by the week ending ",fmt_date(reference_date + 21)))
+  } else {
+    return(paste0(median,"% ", "(80% Prediction Interval: ", int_lower,"-",int_upper,"%)"," by the week ending ",fmt_date(reference_date + 21)))
+  }
 }
 
 # Function to describe the data trend from 1 week prior to 3 weeks ahead
@@ -261,5 +309,7 @@ missing_actual_data <- function(loc) {
   }
   
 }
+
+
 
 

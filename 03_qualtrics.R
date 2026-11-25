@@ -65,11 +65,11 @@ survey_data_fixed_names <- survey_data |>
 
 # ----- Condense State and Metro Area Columns -----
 
-col_prefixes <- c("state_selection_", "colorado_", "georgia_", "indiana_", "maine_",
+col_prefixes <- c("state_selection_", "colorado_","_california" ,"georgia_", "indiana_", "maine_",
               "maryland_", "massachusetts_", "minnesota_", "new_york_", "north_carolina_",
               "oregon_", "south_carolina_","texas_", "utah_", "virginia_")
 
-col_outputs  <- c("my_states","colorado", "georgia", "indiana", "maine",
+col_outputs  <- c("my_states","colorado", "georgia","california", "indiana", "maine",
                   "maryland", "massachusetts", "minnesota", "new_york", "north_carolina",
                   "oregon", "south_carolina","texas", "utah", "virginia")
 

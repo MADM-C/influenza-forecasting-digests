@@ -10,13 +10,9 @@
 # will be updated when new digests are created and new subscribers will be
 # added to the data extension
 
-# ----- Pull data extension key and base URL from .Renviron -----
-
-data_ext_key <- Sys.getenv("DATA_EXTENSION_KEY")
 rest_base_url <- Sys.getenv("REST_BASE_URL")
 
 # ----- Construct payload with subscriber info from Qualtrics -----
-emails <- names(email_list)[4] # TESTING W/ JUST MY EMAIL
 
 payload <- lapply(emails, function(email) {
   
