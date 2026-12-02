@@ -21,12 +21,35 @@ p_load("tidyverse", "htmltools", "RCurl", "janitor", "data.table",
 
 locations <- getURL("https://raw.githubusercontent.com/reichlab/flu-metrocast/refs/heads/main/auxiliary-data/locations.csv") |>
   read_csv() |> 
-  dplyr::filter(location_type %in% c("hsa_nci_id","nc_flu_region_id","ut_region_id")) |> 
   dplyr::select(location, state, state_abb, location_name, hsa_counties)
+
+# clean location names
+
+locations$location_name_mod <- stringr::str_to_title(locations$location)
+
+locations$location_name_mod <- if_else(stringr::str_detect(locations$location_name_mod, "St-") == TRUE,
+                           stringr::str_replace_all(locations$location_name_mod, pattern = "-", replacement = ". "),
+                           stringr::str_replace_all(locations$location_name_mod, pattern = "-", replacement = " "))
+
+locations <- locations |> 
+  dplyr::mutate(location_name_mod = case_when(
+    !location %in% c("nenc","senc","fay-area","rtp-area","wnc","clt-area","portland-or")~paste0(location_name_mod),
+    location == "nenc"~"Northeastern",
+    location == "senc"~"Southeastern",
+    location == "fay-area"~"Fayetteville Area",
+    location == "rtp-area"~"Research Triangle Park Area",
+    location == "wnc"~"Western",
+    location == "clt-area"~"Charlotte Area",
+    location == "portland-or"~"Portland"
+    
+  ))
   
 
-# ----- Functions to Clean Qualtrics Survey Data -----
+# ====================================================
+# Functions for Qualtrics Survey Data
+# ====================================================
 
+# ----- Collapse Location Columns -----
 clean_survey_cols <- function(survey_df, prefix, output_col) {
   
   # check that matching columns exist in the data frame
@@ -60,8 +83,7 @@ clean_survey_cols <- function(survey_df, prefix, output_col) {
   return(survey_df)
 }
 
-
-# ----- Convert list of names (states or metro areas) to kebab case -----
+# ----- Clean Location Names -----
 
 clean_kebab <- function(text) {
   text |> 
@@ -77,9 +99,11 @@ fmt_date <- function(date) {
   str_replace_all(format(date, "%m/%d/%Y"),"^0|(?<=/)0", "")
 }
 
-# ----- Functions for MetroCast Data Extraction -----
+# ====================================================
+# Functions for MetroCast Hub Data
+# ====================================================
 
-# Get reference date for current ensemble mean, based on current date
+# ----- Get MetroCast Hub reference date (Saturday) -----
 
 get_reference_date <- function(current_date) {
   
@@ -92,14 +116,27 @@ get_reference_date <- function(current_date) {
   } else if (current_week_day == "Friday") {
     reference_date <- current_date + days(1)
   } else {
-    stop("It's probably too early to pull the updated ensemble mean!")
+    stop("Updated ensemble mean unavailable")
   }
   return(reference_date)
 }
 
-# ----- Functions for Plots -----
+# ----- Pull Surveillance Metric Type -----
+# CA = Influenza hospital admissions
+# All Others = Percentage of ED visits due to influenza
 
-# Create a static plot to include in digests for each location
+metric <- function(loc) {
+  
+  if (loc %in% c("california","bay-area","central-california","greater-sierra-sacramento",
+                 "los-angeles","rural-north","southern-california")) {
+    metric <- "Influenza hospital admissions"
+  } else {
+    metric <- "Percentage of ED visits due to influenza"
+  }
+  return(metric)
+}
+
+# ----- Create Forecast Plot w/Prediction Interval -----
 
 make_static_plot <- function(loc) {
     
@@ -150,13 +187,15 @@ ggplot() +
     limits = c(season_start, season_end),
     date_breaks = "1 month", date_labels = "%b %Y"
   ) +
-  scale_y_continuous(labels = scales::label_number(suffix = "%")) +
+  scale_y_continuous(labels = ifelse(metric(loc) == "Influenza hospital admissions",
+                                     scales::label_number(big.mark = ","),
+                                     scales::label_number(suffix = "%"))) +
   labs(
     title = paste(
-      "Forecasts of Percentage of ED visits due to influenza in\n",
-      location_list[[loc]]$details$location_name, "as of", fmt_date(reference_date)),
+      "Forecasts of", metric(loc),"in\n",
+      location_list[[loc]]$details$location_name_mod, "as of", fmt_date(reference_date)),
     x = NULL,
-    y = "Percentage of ED visits due to influenza"
+    y = metric(loc)
   ) +
   theme_bw(base_size = 12) +
   theme(
@@ -167,9 +206,7 @@ ggplot() +
   )
 }
 
-# ----- Functions for MetroCast Hub Links ----
-
-# Pull the link to the metrocast site for reference date and location
+# ----- Pull link to MetroCast dashboard for current reference date/location -----
 
 hub_forecast_link <- function(loc){ 
   
@@ -181,7 +218,7 @@ hub_forecast_link <- function(loc){
     my_loc <- loc
   }
   
-  # MetroCast Hub Dashboard Link 2026 - 2027 (not available) -----
+  # MetroCast Hub Dashboard Link 2026 - 2027 (not yet available) -----
   
   link_to_hub <- str_c("https://reichlab.io/metrocast-dashboard/forecast.html?as_of=2026-05-23&interval=95%25&target_var=ILI+ED+visits+pct&xaxis_range=2025-08-01&xaxis_range=2026-07-01&yaxis_range=-0.025534476797291927&yaxis_range=11.61187023562091&model=epiENGAGE-ensemble_mean&location=nyc")
   
@@ -192,69 +229,41 @@ hub_forecast_link <- function(loc){
   
 }
 
-# ----- Functions for Report Text -----
+# ====================================================
+# Functions for Digest Content
+# ====================================================
 
-# Functions to pull the median percent of ED visits due to flu and the 80% prediction interval (aka range)
+# ----- Format Current Week Median & Prediction Interval for Text -----
 
 loc_current_week <- function(loc) {
   
   ens_loc <- location_list[[loc]]$ensemble |> dplyr::filter(target_end_date == reference_date)
-
-  median <- round(ens_loc$median, 2)
-  int_lower <- round(ens_loc$q10,2)
-  int_upper <- round(ens_loc$q90,2)
-
-  return(paste0(median, "% ", "(80% Prediction Interval: ",int_lower,"-",int_upper,"%)"))
-}
-
-# Function to pull the latest actual data (1 week prior to reference date)
-loc_week_prior <- function(loc) {
   
-  act_loc <- location_list[[loc]]$actual |> 
-    dplyr::filter(target_end_date == (reference_date - 7)) |> 
-    mutate(observation = as.numeric(observation))
-  
-  return(paste0(round(act_loc$observation, 2),"% (actual data on ", fmt_date(reference_date - 7),")"))
-}
-
-# Function to pull the predicted data (3 weeks after reference date)
-loc_4wk_outlook <- function(loc) {
-  
-  ens_loc <- location_list[[loc]]$ensemble |> dplyr::filter(target_end_date == (reference_date + 21))
-
-  median <- round(ens_loc$median, 2)
-  int_lower <- round(ens_loc$q10, 2)
-  int_upper <- round(ens_loc$q90, 2)
-
-  return(paste0(median,"% ", "(80% Prediction Interval: ", int_lower,"-",int_upper,"%)"," by the week ending ",fmt_date(reference_date + 21)))
-}
-
-# Function to describe the data trend from 1 week prior to 3 weeks ahead
-
-descriptor <- function(loc) {
-  
-  act_loc <- location_list[[loc]]$actual |> 
-    dplyr::filter(target_end_date == (reference_date - 7)) |> 
-    mutate(observation = as.numeric(observation))
-  
-  ens_loc <- location_list[[loc]]$ensemble |>  dplyr::filter(target_end_date == (reference_date + 21))
-  
-  if (act_loc$observation > ens_loc$median) { 
-    return("a decrease")
-  } else if (act_loc$observation < ens_loc$median){ # 2026 - 2027
-    return("a increase")
+  if (metric(loc) == "Influenza hospital admissions") {
+    
+    # round forecasted hospital admits to nearest whole number (California)
+    median <- round(ens_loc$median, 0)
+    int_lower <- round(ens_loc$q10, 0)
+    int_upper <- round(ens_loc$q90, 0)
+    
+    return(paste0(median," (80% Prediction Interval: ",int_lower,"-",int_upper,")"))
   } else {
-    return("no change") 
+    
+    median <- round(ens_loc$median, 2)
+    int_lower <- round(ens_loc$q10,2)
+    int_upper <- round(ens_loc$q90,2)
+    
+    return(paste0(median, "% ", "(80% Prediction Interval: ",int_lower,"-",int_upper,"%)")) 
   }
 }
 
-# Helper to check for missing prior week (actual) data in template
+# ----- Check for Missing Actual Data for Prior Week -----
 
 missing_actual_data <- function(loc) {
   
   actual_observation <- location_list[[loc]]$actual |> dplyr::filter(target_end_date == (reference_date - 7)) |> pull(observation)
   
-  if (actual_observation == "Data Not Available") {
+  if (is.na(actual_observation)) {
     return(TRUE)
   } else {
     return(FALSE)
@@ -262,4 +271,93 @@ missing_actual_data <- function(loc) {
   
 }
 
+# ----- Format Actual Data from Prior Week ----- 
+
+loc_week_prior <- function(loc) {
+  
+  if (metric(loc) == "Influenza hospital admissions") {
+    # hosp admits have forecasts for -1 week so the latest actual data is -2 weeks
+    act_loc <- location_list[[loc]]$actual |> 
+      dplyr::filter(target_end_date == (reference_date - 14)) |> 
+      mutate(observation = as.numeric(observation))
+    
+    return(paste0(round(act_loc$observation, 2)," (actual data on ", fmt_date(reference_date - 14),")")) 
+    
+  } else {
+    
+    act_loc <- location_list[[loc]]$actual |> 
+      dplyr::filter(target_end_date == (reference_date - 7)) |> 
+      mutate(observation = as.numeric(observation))
+    
+    return(paste0(round(act_loc$observation, 2),"% (actual data on ", fmt_date(reference_date - 7),")")) 
+  }
+}
+
+# ----- Format 4-week Forecast Outlook -----
+
+loc_4wk_outlook <- function(loc) {
+  
+  ens_loc <- location_list[[loc]]$ensemble |> dplyr::filter(target_end_date == (reference_date + 21))
+
+  if (metric(loc) == "Influenza hospital admissions") {
+    
+    # round forecasted hospital admits to the nearest whole number
+    median <- round(ens_loc$median, 0)
+    int_lower <- round(ens_loc$q10, 0)
+    int_upper <- round(ens_loc$q90, 0)
+  
+    return(paste0(median, " (80% Prediction Interval: ", int_lower,"-",int_upper,")"," by the week ending ",fmt_date(reference_date + 21)))
+    
+  } else {
+    median <- round(ens_loc$median, 2)
+    int_lower <- round(ens_loc$q10, 2)
+    int_upper <- round(ens_loc$q90, 2)
+    
+    return(paste0(median,"% ", "(80% Prediction Interval: ", int_lower,"-",int_upper,"%)"," by the week ending ",fmt_date(reference_date + 21)))
+  }
+}
+
+# ----- Determine & Format Trajectory Description -----
+
+descriptor <- function(loc) {
+  
+  ens_loc <- location_list[[loc]]$ensemble |>  dplyr::filter(target_end_date == (reference_date + 21))
+  
+  if (metric(loc) == "Influenza hospital admissions") {
+    
+    act_loc <- location_list[[loc]]$actual |> 
+      dplyr::filter(target_end_date == (reference_date - 14)) |> 
+      mutate(observation = as.numeric(observation))
+    
+    if (is.na(act_loc$observation) | nrow(ens_loc) == 0){
+      return(NA)
+    } else {
+      
+      if (act_loc$observation > ens_loc$median) { 
+        return('<strong style = "color: darkgreen;">DECREASE</strong>')
+      } else if (act_loc$observation < ens_loc$median) { 
+        return('<strong style = "color: red;">INCREASE</strong>')
+      } else {
+        return(paste0("remain ",'<strong style = "color: black;">STABLE</strong>')) 
+        }
+      }
+    } else {
+    
+    act_loc <- location_list[[loc]]$actual |> 
+      dplyr::filter(target_end_date == (reference_date - 7)) |> 
+      mutate(observation = as.numeric(observation))
+    
+    if (is.na(act_loc$observation) | nrow(ens_loc) == 0){
+      return(NA)
+    } else {
+      if ((act_loc$observation - ens_loc$median) > 1) { 
+        return('<strong style = "color: darkgreen;">DECREASE</strong>')
+      } else if ((act_loc$observation - ens_loc$median) < -1) { 
+        return('<strong style = "color: red;">INCREASE</strong>')
+      } else {
+        return(paste0("remain ",'<strong style = "color: black;">STABLE</strong>')) 
+      }
+    }
+  }
+}
 

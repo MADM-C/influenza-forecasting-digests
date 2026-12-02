@@ -33,13 +33,13 @@ github_ensemble_url <- str_c(base_ensemble_url, reference_date,"-epiENGAGE-ensem
 latest_data_url <- "https://raw.githubusercontent.com/reichlab/flu-metrocast/refs/heads/main/target-data/latest-data.csv"
 
 # ----- Read in Full Data Files -----
-ensemble_all <- read_parquet(github_ensemble_url) |> 
+ensemble_all <- read_parquet(github_ensemble_url) |>
   dplyr::filter(location %in% locations$location)
 
 actual_all <- getURL(latest_data_url) |>
   read_csv() |>
   dplyr::filter(location %in% locations$location,
-                target == "Flu ED visits pct") |>
+                target %in% c("Flu ED visits pct","Flu hosp admits")) |>
   mutate(target_end_date = as.Date(target_end_date)) |> 
   dplyr::filter(target_end_date >= season_start)
 
@@ -81,10 +81,12 @@ for (loc in names(location_list)) {
     location_list[[loc]]$actual <- actual_all |> 
       dplyr::filter(location == loc)
   } else {
+    
     missing_row <- data.frame(target_end_date = prior_week,
                               location = loc,
-                              target = "Flu ED visits pct",
-                              observation = "Data Not Available")
+                              target = paste(ifelse(metric(loc) == "Influenza hospital admissions", 
+                                                    "Flu hosp admits", "Flu ED visits pct")),
+                              observation = NA)
     
     location_list[[loc]]$actual <- actual_all |> 
       dplyr::filter(location == loc) |> 
@@ -95,16 +97,3 @@ for (loc in names(location_list)) {
 
 # remove full data files from environment
 rm(ensemble_all, actual_all)
-
-# ----- Clean historical data -----
-
-# Determine current season year (season runs roughly Aug-Jul, use ref_date to determine)
-# current_season_year <- if (month(reference_date) >= 8) year(reference_date) else year(reference_date) - 1
-# 
-# cat(sprintf("Current season: %d/%d\n", current_season_year, current_season_year + 1))
-# 
-# historical_data <- create_historical_seasons(actual, reference_date)
-# 
-# n_historical_seasons <- n_distinct(historical_data$season_year)
-# 
-# cat(sprintf("Historical seasons available: %d\n", n_historical_seasons))

@@ -5,6 +5,20 @@
 #
 # ==========================
 
+# This is the only script that needs to be run directly to update the metrocast
+# digests with current data based on subscriber preferences.
+
+# Overview of Steps: 
+#   - Set the start and end date for the current flu season
+#   - Pull subscriber preferences from qualtrics survey
+#   - Pull ensemble forecast and latest data from Flu MetroCast Hub
+#   - Create plots and text interpretations for all locations
+#   - Render a custom HTML digest for each subscriber
+#   - Clean up the HTML content for pushing to Salesforce Marketing Cloud
+#   - Authorize API for Salesforce Marketing Cloud
+#   - Upset the test digest to the test data extension in Salesforce Marketing Cloud
+#   - Upset all digest content to the data extension in Salesforce Marketing Cloud
+
 # ----- Source Functions and Packages Script -----
 
 source("02_functions_packages.R")
@@ -12,31 +26,33 @@ source("02_functions_packages.R")
 # ----- Set Season/Date Information -----
 
 # Update Date for File Pulls
-current_date <- as.Date("2026/11/06")#
+current_date <- Sys.Date()
 reference_date <- get_reference_date(current_date)
 
-# Set flu season start and end dates
-# Note: no forecasts exist before 2025-11-22 — hub season had not started.
+# Set start and end dates based on Flu MetroCast Hub specified season
 season_start <- as.Date("2026/10/01")
 season_end   <- as.Date("2027/06/30")
 
-# ----- Source Qualtrics & MetroCast Data Scripts -----
-
+# ----- Qualtrics -----
 source("03_qualtrics.R")
-source("04_metrocast_data.R")
-source("06_digest_content.R")
-
-# ----- Create a custom report for each respondent -----
 
 # select only the most recent qualtrics entry for each email
 email_df <- survey_clean |> 
   group_by(email_address) |> 
   slice_tail(n = 1) |> 
   # add empty item in list to insert the HTML for the digest 
-  mutate(digest_html = NA) 
+  mutate(digest_html = NA,
+         reference_date = reference_date) 
   
 # convert data frame into a list with email as the sub-list name
 email_list <- split(email_df, email_df$email_address)
+
+# ----- MetroCast Data -----
+source("04_metrocast_data.R")
+
+source("06_digest_content.R")
+
+# ----- Create a custom report for each respondent -----
 
 # cycle through email list to pull selected location inputs and render reports
 
@@ -65,10 +81,10 @@ for (email_key in names(email_list)) {
     character(0)
   }
   print(my_metros)
-
+  
   rmarkdown::render(
     input = "weekly_digest_template.Rmd",
-    output_format = "html_document",
+    output_format = rmarkdown::html_fragment(self_contained = FALSE),
     output_file = paste0(my_email,".html"),
     output_dir = "digests/",
     params = list(my_states = my_states,
@@ -83,9 +99,33 @@ for (email_key in names(email_list)) {
   html_file <- file.path("digests", paste0(my_email, ".html"))
   
   # parse html as single character string
-  html_content <- paste(readLines(html_file, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-  # Simple regex whitespace minification
-  html_content <- gsub(">\\s+<", "><", html_content)
+  html_content <- paste(readLines(html_file, warn = FALSE, encoding = "UTF-8"), collapse = " ")
+  
+  # Remove HTML comments
+  html_content <- gsub("<!--.*?-->", "", html_content)
+  
+  # Collapse whitespace ONLY adjacent to block-level tags (preserves spaces around <a>, <strong>, etc.)
+  block_tags <- "html|head|body|div|p|h[1-6]|ul|ol|li|table|thead|tbody|tr|th|td|blockquote|pre|hr|br|section|header|footer"
+  html_content <- gsub(paste0("\\s+(</?(?:", block_tags, ")\\b[^>]*>)"), "\\1", html_content, perl = TRUE)
+  html_content <- gsub(paste0("(</?(?:", block_tags, ")\\b[^>]*>)\\s+"), "\\1", html_content, perl = TRUE)
+  
+  # Collapse multiple internal spaces into one
+  html_content <- gsub("\\s{2,}", " ", html_content)
+  
+  # Strip unused Pandoc IDs and classes
+  html_content <- gsub('\\s+(id|data-[a-z0-9-]+)="[^"]*"', "", html_content)
+  html_content <- gsub('\\s+class="section[^"]*"', "", html_content)
+  
+  # Unwrap empty <span> tags
+  html_content <- gsub("<span>|</span>", "", html_content)
+  
+  # Add warning about byte size for html content
+  byte_size <- nchar(html_content, type = "bytes")
+  message("Payload size: ", round(byte_size / 1024, 2), " KB")
+  
+  if (byte_size > 85000) {
+    warning("Approaching Gmail's 102 KB clipping threshold after SFMC tracking overhead.")
+  }
   
   # mutate temporary dataframe
   sub_df$digest_html <- html_content
@@ -95,8 +135,18 @@ for (email_key in names(email_list)) {
   
 }
 
-# ----- Trigger SMC Authorization and Upset to Data Extension -----
+# ----- Trigger SMC Authorization -----
 
 source("07_salesforce_auth.R")
+
+# ----- Upset TEST info to SMC -----
+
+emails <- "testemail@test.com"
+data_ext_key <- Sys.getenv("TEST_DATA_EXTENSION_KEY")
 source("08_salesforce_update_records.R")
 
+# ----- Upset ALL Subscriber Info to SMC -----
+
+emails <- names(email_list)
+data_ext_key <- Sys.getenv("DATA_EXTENSION_KEY")
+source("08_salesforce_update_records.R")
