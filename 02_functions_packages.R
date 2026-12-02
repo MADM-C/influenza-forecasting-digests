@@ -329,23 +329,34 @@ descriptor <- function(loc) {
       dplyr::filter(target_end_date == (reference_date - 14)) |> 
       mutate(observation = as.numeric(observation))
     
-  } else {
+    if (is.na(act_loc$observation) | nrow(ens_loc) == 0){
+      return(NA)
+    } else {
+      
+      if (act_loc$observation > ens_loc$median) { 
+        return('<strong style = "color: darkgreen;">DECREASE</strong>')
+      } else if (act_loc$observation < ens_loc$median) { 
+        return('<strong style = "color: red;">INCREASE</strong>')
+      } else {
+        return(paste0("remain ",'<strong style = "color: black;">STABLE</strong>')) 
+        }
+      }
+    } else {
     
     act_loc <- location_list[[loc]]$actual |> 
       dplyr::filter(target_end_date == (reference_date - 7)) |> 
       mutate(observation = as.numeric(observation))
     
-  }
-  
-  if (is.na(act_loc$observation)){
-    return(NA)
-  } else {
-    if (act_loc$observation > ens_loc$median) { 
-      return("a decrease")
-    } else if (act_loc$observation < ens_loc$median){ # 2026 - 2027
-      return("a increase")
+    if (is.na(act_loc$observation) | nrow(ens_loc) == 0){
+      return(NA)
     } else {
-      return("no change") 
+      if ((act_loc$observation - ens_loc$median) > 1) { 
+        return('<strong style = "color: darkgreen;">DECREASE</strong>')
+      } else if ((act_loc$observation - ens_loc$median) < -1) { 
+        return('<strong style = "color: red;">INCREASE</strong>')
+      } else {
+        return(paste0("remain ",'<strong style = "color: black;">STABLE</strong>')) 
+      }
     }
   }
 }
