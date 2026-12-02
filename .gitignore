@@ -40,4 +40,4 @@ digests/*
 !output/.gitkeep
 .secrets
 # ignore testing/miscellaneous folder
-testing_misc/*
+testing_misc/
