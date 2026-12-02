@@ -85,8 +85,8 @@ for (loc in names(location_list)) {
     missing_row <- data.frame(target_end_date = prior_week,
                               location = loc,
                               target = paste(ifelse(metric(loc) == "Influenza hospital admissions", 
-                                                    "Flu ED visits pct", "Flu hosp admits")),
-                              observation = "Data Not Available")
+                                                    "Flu hosp admits", "Flu ED visits pct")),
+                              observation = NA)
     
     location_list[[loc]]$actual <- actual_all |> 
       dplyr::filter(location == loc) |> 
@@ -97,16 +97,3 @@ for (loc in names(location_list)) {
 
 # remove full data files from environment
 rm(ensemble_all, actual_all)
-
-# ----- Clean historical data -----
-
-# Determine current season year (season runs roughly Aug-Jul, use ref_date to determine)
-# current_season_year <- if (month(reference_date) >= 8) year(reference_date) else year(reference_date) - 1
-# 
-# cat(sprintf("Current season: %d/%d\n", current_season_year, current_season_year + 1))
-# 
-# historical_data <- create_historical_seasons(actual, reference_date)
-# 
-# n_historical_seasons <- n_distinct(historical_data$season_year)
-# 
-# cat(sprintf("Historical seasons available: %d\n", n_historical_seasons))

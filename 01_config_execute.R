@@ -5,6 +5,20 @@
 #
 # ==========================
 
+# This is the only script that needs to be run directly to update the metrocast
+# digests with current data based on subscriber preferences.
+
+# Overview of Steps: 
+#   - Set the start and end date for the current flu season
+#   - Pull subscriber preferences from qualtrics survey
+#   - Pull ensemble forecast and latest data from Flu MetroCast Hub
+#   - Create plots and text interpretations for all locations
+#   - Render a custom HTML digest for each subscriber
+#   - Clean up the HTML content for pushing to Salesforce Marketing Cloud
+#   - Authorize API for Salesforce Marketing Cloud
+#   - Upset the test digest to the test data extension in Salesforce Marketing Cloud
+#   - Upset all digest content to the data extension in Salesforce Marketing Cloud
+
 # ----- Source Functions and Packages Script -----
 
 source("02_functions_packages.R")
@@ -12,11 +26,10 @@ source("02_functions_packages.R")
 # ----- Set Season/Date Information -----
 
 # Update Date for File Pulls
-current_date <- as.Date("2026/11/13")
+current_date <- Sys.Date()
 reference_date <- get_reference_date(current_date)
 
-# Set flu season start and end dates
-# Note: no forecasts exist before 2025-11-22 — hub season had not started.
+# Set start and end dates based on Flu MetroCast Hub specified season
 season_start <- as.Date("2026/10/01")
 season_end   <- as.Date("2027/06/30")
 
@@ -128,7 +141,7 @@ source("07_salesforce_auth.R")
 
 # ----- Upset TEST info to SMC -----
 
-emails <- names(email_list)[9] #switch to MADMC general email
+emails <- "testemail@test.com"
 data_ext_key <- Sys.getenv("TEST_DATA_EXTENSION_KEY")
 source("08_salesforce_update_records.R")
 

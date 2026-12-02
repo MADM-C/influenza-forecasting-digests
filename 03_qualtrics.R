@@ -65,11 +65,11 @@ survey_data_fixed_names <- survey_data |>
 
 # ----- Condense State and Metro Area Columns -----
 
-col_prefixes <- c("state_selection_", "colorado_","_california" ,"georgia_", "indiana_", "maine_",
+col_prefixes <- c("state_selection_","california_", "colorado_" ,"georgia_", "indiana_", "maine_",
               "maryland_", "massachusetts_", "minnesota_", "new_york_", "north_carolina_",
               "oregon_", "south_carolina_","texas_", "utah_", "virginia_")
 
-col_outputs  <- c("my_states","colorado", "georgia","california", "indiana", "maine",
+col_outputs  <- c("my_states","california","colorado", "georgia", "indiana", "maine",
                   "maryland", "massachusetts", "minnesota", "new_york", "north_carolina",
                   "oregon", "south_carolina","texas", "utah", "virginia")
 
@@ -85,9 +85,9 @@ for (i in seq_along(col_prefixes)) {
 
 # ----- Clean metro area names -----
 # convert to kebab case
-survey_clean[7:21] <- lapply(survey_clean[7:21], clean_kebab)
+survey_clean[7:22] <- lapply(survey_clean[7:22], clean_kebab)
 # unite all metro choices into a single column "my_metros"
-survey_clean <- survey_clean |> unite(col = my_metros, c(8:21), sep = ",", remove = TRUE)
+survey_clean <- survey_clean |> unite(col = my_metros, c(8:22), sep = ",", remove = TRUE)
 # remove extra punctuation for NA values
 survey_clean$my_metros <- survey_clean$my_metros |> str_replace_all(",+", ",") |> str_replace_all("^,|,$", "")
 

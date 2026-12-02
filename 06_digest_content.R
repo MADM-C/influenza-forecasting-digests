@@ -4,8 +4,8 @@
 #
 # ============================
 
-# Script that renders the plots and forecast interpretations for all states and
-# metro areas along with the large text descriptions that are used in the digest template.
+# This script generates the plots and forecast interpretations for all locations
+# and saves them into the location_list list.
 
 # =================================
 # FORECAST PLOTS & INTERPRETATIONS
