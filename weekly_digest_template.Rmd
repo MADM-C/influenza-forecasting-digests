@@ -151,7 +151,7 @@ if (!purrr::is_empty(my_metros)) {
     cat('</table>\n\n')
   }
 } else { 
-  cat(paste("End of Report"))
+  cat(paste("")) # blank space for end of the report
 }
 
 ```
