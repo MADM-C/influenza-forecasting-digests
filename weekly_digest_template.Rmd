@@ -25,12 +25,14 @@ knitr::opts_chunk$set(
 )
 ```
 
-```{r include = T, results = "asis", fig.align = "center", fig.width=12, fig.height = 7}
+```{r include = T, results = "asis"}
 
 if (!purrr::is_empty(my_states)) {
   
-  cat(paste("<center><strong>STATEWIDE FORECAST SUMMARIES",
-            paste(fmt_date(reference_date)),"</strong></center>","\n\n"))
+  cat(paste(
+  '<center><span style="font-size: 20px;"><strong>STATEWIDE FORECAST SUMMARIES',
+  fmt_date(reference_date),
+  '</strong></span></center><br>\n\n'))
   
   for (i in 1:length(my_states)) {
     
@@ -48,37 +50,31 @@ if (!purrr::is_empty(my_states)) {
       cat(paste0("- ", "<strong>","4 week outlook: ","</strong>", 
                 "Actual data for recent weeks are currently unavailable.","\n\n"))
       
-    # statewide plot for each selected state
-      
-      # URL
-      img_url <- "https://raw.githubusercontent.com/reichlab/metrocast-dashboard/main/pages/img/nsspplot.png"
-      # base_img_url <- "https://raw.githubusercontent.com/MADM-C/influenza-forecasting-digest/main/output/"
-      # img_url <- str_c(base_img_url, my_states[[i]],".png")
-      
-      # caption text
-      caption_text <- "Temporary Image"
-      # caption_text <- str_c("Line graph of influenza forecast for ", paste0(my_states[[i]]))
-      
-      # render
-      cat(paste0('<img src="', img_url, '" alt="', caption_text,'"/>\n\n'))
-      
     } else { # if actual data for prior week is NOT missing
     
     # print prior week and 4 week outlook with description
     cat(location_list[[my_states[i]]]$four_week)
-    
+    }
     # statewide plot for each selected state
       
       # URL
-      img_url <- "https://raw.githubusercontent.com/reichlab/metrocast-dashboard/main/pages/img/nsspplot.png"
+      base_img_url <- "https://raw.githubusercontent.com/MADM-C/influenza-forecasting-digests/main/output/"
+      img_url <- str_c(base_img_url, my_states[[i]],".png")
       
       # caption text
-      caption_text <- "Temporary Image"
+      alt_text <- str_c("Line graph of influenza forecast for ", paste0(my_states[[i]]))
       
-      # render
-      cat(paste0('<img src="', img_url, '" alt="', caption_text,'"/>\n\n'))
+      # set image width 
+      img_width <- 600
       
-    }
+      cat(paste0(
+        '<div style="text-align: center;">',
+        '<img src="', img_url, '" ',
+        'alt="', caption_text, '" ',
+        'width="600" ',
+        'style="display: block; margin: 0 auto; width: 100%; max-width: 600px; height: auto; border: 0;"/>',
+        '</div>\n\n'
+))
   }
 }
 
@@ -94,25 +90,29 @@ if (!purrr::is_empty(my_metros)) {
     cat('\n<hr style="border: none; height: 1px; background-color: #023743FF;">\n')
   }
   
-  cat(paste("<center><strong>METRO AREA FORECAST SUMMARIES",
-            paste(fmt_date(reference_date)),"</strong></center>\n\n"))
+  cat(paste(
+  '<center><span style="font-size: 20px;"><strong>METRO AREA FORECAST SUMMARIES',
+  fmt_date(reference_date),
+  '</strong></span></center><br>\n\n'))
   
   for (i in 1:length(my_metros)) {
     
     # print the metro area name
-    loc_name <- location_list[[my_metros[i]]]$details |> pull(location_name_mod) # FIX LOCATION NAME
+    loc_name <- location_list[[my_metros[i]]]$details |> pull(location_name_mod)
     loc_state_abb <- location_list[[my_metros[i]]]$details |> pull(state_abb)
     
     # pull counties that are included in the metro area
     counties <- location_list[[my_metros[i]]]$details |>  pull(hsa_counties)
     
     cat(paste0("<strong><u>",loc_name,", ",loc_state_abb,"</u></strong>","\n\n"))
-    cat(paste0("<strong>", "Counties Included: ","</strong>", counties, "\n\n"))
     
     # create side-by-side formatting
     cat('<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse: collapse; margin-bottom: 16px;">\n')
     cat('<tr>\n')
-    cat('<td width="50%" valign="top" style="padding-right: 12px; vertical-align: top;">\n\n')
+    cat('<td width="40%" valign="top" style="padding-right: 12px; vertical-align: top;">\n\n')
+    
+    # print counties included
+    cat(paste0("<strong>", "Counties Included: ","</strong>", counties, "\n\n"))
     
     # print current week median, range and forecast link
     cat(location_list[[my_metros[i]]]$current_week)
@@ -132,18 +132,21 @@ if (!purrr::is_empty(my_metros)) {
     }
     # Close left column, open right column (keep blank lines so Pandoc parses Markdown lists above)
     cat('\n</td>\n')
-    cat('<td width="50%" valign="top" style="padding-left: 12px; vertical-align: top;">\n\n')
+    cat('<td width="60%" valign="top" style="padding-left: 12px; vertical-align: top;">\n\n')
     
       # URL
-      img_url <- "https://raw.githubusercontent.com/reichlab/metrocast-dashboard/main/pages/img/nsspplot.png"
-      # base_img_url <- "https://raw.githubusercontent.com/MADM-C/influenza-forecasting-digest/main/output/"
-      # img_url <- str_c(base_img_url, my_metros[[i]],".png")
+      base_img_url <- "https://raw.githubusercontent.com/MADM-C/influenza-forecasting-digests/main/output/"
+      img_url <- str_c(base_img_url, my_metros[[i]],".png")
       
       # caption text
-      caption_text <- "Temporary Image"
-      # caption_text <- str_c("Line graph of influenza forecast for ", paste0(my_metros[[i]]))
-    
-    cat(paste0('<img src="', img_url, '" alt="', caption_text, '" style="width: 100%; max-width: 100%; height: auto; display: block; border: 0;"/>\n\n'))
+      alt_text <- str_c("Line graph of influenza forecast for ", paste0(my_metros[[i]]))
+      img_width <- 600
+      
+      cat(paste0(
+        '<img src="', img_url, '" ',
+        'alt="', caption_text, '" ',
+        'width="600" ',
+        'style="display: block; width: 100%; max-width: 600px; height: auto; border: 0;"/>\n\n'))
     
     # Close right column and table
     cat('</td>\n')
