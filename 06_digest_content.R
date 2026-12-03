@@ -39,7 +39,7 @@ for (loc in names(location_list)) {
              ": ","</strong>",
              "Forecasted influenza burden for this week is ",
              paste0('<strong style = "color: ',burden_color,';">',current_burden,'</strong>'),
-             " based on data from previous seasons.",
+             " based on data from previous seasons. ",
              current_week,
              ifelse(metric(loc) == "Influenza hospital admissions", " hospital admissions", " of ED visits"),
              " are forecasted to be due to influenza the week ending ", 
@@ -61,12 +61,14 @@ for (loc in names(location_list)) {
                                            ifelse(metric(loc) == "Influenza hospital admissions", " number of hospital admissions", "  percent of ED visits"),
                                            " due to influenza will ",
                                            trend,
-                                           ifelse(metric(loc) == "Influenza hospital admissions", "  (change threshold TBD)", "   (<1.0 percentage point change)"),
-                                           " and burden will be ",
-                                           paste0('<strong style = "color:',burden_color,';">',outlook_burden,'</strong>'),
                                            " from ",
                                            prior_week,
                                            " to a predicted ",
-                                           forecasted4wk,".","\n\n")
+                                           forecasted4wk,
+                                           " and burden will be ",
+                                           paste0('<strong style = "color:',burden_color,';">',outlook_burden,'</strong>'),
+                                           " by the week ending ",
+                                           paste0(fmt_date(reference_date + 21)),
+                                           ".","\n\n")
 }
 

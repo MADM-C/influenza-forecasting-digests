@@ -246,14 +246,14 @@ loc_current_week <- function(loc) {
     int_lower <- round(ens_loc$q10, 0)
     int_upper <- round(ens_loc$q90, 0)
     
-    return(paste0(median," (80% Prediction Interval: ",int_lower,"-",int_upper,")"))
+    return(paste0(median," (80% Prediction Interval: ",int_lower," - ",int_upper,")"))
   } else {
     
     median <- round(ens_loc$median, 2)
     int_lower <- round(ens_loc$q10,2)
     int_upper <- round(ens_loc$q90,2)
     
-    return(paste0(median, "% ", "(80% Prediction Interval: ",int_lower,"-",int_upper,"%)")) 
+    return(paste0(median, "% ", "(80% Prediction Interval: ",int_lower," - ",int_upper,"%)")) 
   }
 }
 
@@ -306,14 +306,14 @@ loc_4wk_outlook <- function(loc) {
     int_lower <- round(ens_loc$q10, 0)
     int_upper <- round(ens_loc$q90, 0)
   
-    return(paste0(median, " (80% Prediction Interval: ", int_lower,"-",int_upper,")"," by the week ending ",fmt_date(reference_date + 21)))
+    return(paste0(median, " (80% Prediction Interval: ", int_lower," - ",int_upper,")"))
     
   } else {
     median <- round(ens_loc$median, 2)
     int_lower <- round(ens_loc$q10, 2)
     int_upper <- round(ens_loc$q90, 2)
     
-    return(paste0(median,"% ", "(80% Prediction Interval: ", int_lower,"-",int_upper,"%)"," by the week ending ",fmt_date(reference_date + 21)))
+    return(paste0(median,"% ", "(80% Prediction Interval: ", int_lower," - ",int_upper,"%)"))
   }
 }
 
@@ -351,11 +351,11 @@ descriptor <- function(loc) {
       return(NA)
     } else {
       if ((act_loc$observation - ens_loc$median) > 1) { 
-        return('<strong style = "color: darkgreen;">DECREASE</strong>')
+        return(paste0('<strong style = "color: darkgreen;">DECREASE</strong>', " (> 1.0 percentage point change) "))
       } else if ((act_loc$observation - ens_loc$median) < -1) { 
-        return('<strong style = "color: red;">INCREASE</strong>')
+        return(paste0('<strong style = "color: red;">INCREASE</strong>', " (> 1.0 percentage point change) "))
       } else {
-        return(paste0("remain ",'<strong style = "color: black;">STABLE</strong>')) 
+        return(paste0("remain ",'<strong style = "color: black;">STABLE</strong>', " (< 1.0 percentage point change) ")) 
       }
     }
   }
