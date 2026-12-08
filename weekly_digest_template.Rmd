@@ -70,7 +70,7 @@ if (!purrr::is_empty(my_states)) {
       cat(paste0(
         '<div style="text-align: center;">',
         '<img src="', img_url, '" ',
-        'alt="', caption_text, '" ',
+        'alt="', alt_text, '" ',
         'width="600" ',
         'style="display: block; margin: 0 auto; width: 100%; max-width: 600px; height: auto; border: 0;"/>',
         '</div>\n\n'
@@ -144,7 +144,7 @@ if (!purrr::is_empty(my_metros)) {
       
       cat(paste0(
         '<img src="', img_url, '" ',
-        'alt="', caption_text, '" ',
+        'alt="', alt_text, '" ',
         'width="600" ',
         'style="display: block; width: 100%; max-width: 600px; height: auto; border: 0;"/>\n\n'))
     

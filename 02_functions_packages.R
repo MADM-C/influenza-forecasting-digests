@@ -15,7 +15,7 @@ if (!require("pacman")) install.packages("pacman")
 library(pacman)
 
 p_load("tidyverse", "htmltools", "RCurl", "janitor", "data.table",
-       "qualtRics", "usethis", "arrow","httr2","jsonlite")
+       "qualtRics", "usethis", "arrow","httr2","jsonlite","MMWRweek")
 
 # ----- Load Location Data -----
 
@@ -275,6 +275,51 @@ loc_current_week <- function(loc) {
   }
 }
 
+# ----- Flu Burden -----
+
+flu_burden <- function(loc, time_horizon) {
+  if (metric(loc) == "Influenza hospital admissions") {
+    return("TBD")
+  }
+  
+  target_date <- if (time_horizon == "current") reference_date else reference_date + 21
+  
+  ens_median <- location_list[[loc]]$ensemble |>
+    dplyr::filter(target_end_date == target_date) |>
+    dplyr::pull(median)
+  
+  pct <- location_list[[loc]]$percentiles
+  
+  # map values to threshold bins
+  levels <- c("LOW", "MODERATE", "HIGH")
+  levels[findInterval(ens_median, c(pct$q50, pct$q90)) + 1]
+}
+
+# ------ Flu Burden Color -----
+
+flu_burden_color <- function(flu_burden) {
+  colors <- c(
+    "LOW" = "darkgreen",
+    "MODERATE" = "#D95F02",
+    "HIGH" = "darkred"
+  )
+  
+  unname(colors[flu_burden])
+}
+
+# ---- Historic Median for Location, Week -----
+
+pull_historic_median <- function(loc, time_horizon) {
+  if (metric(loc) == "Influenza hospital admissions") {
+    return("TBD")
+  }
+  
+  target_date <- if (time_horizon == "current") reference_date else reference_date + 21
+  median <- location_list[[loc]]$percentiles$q50
+  return(round(median, 2))
+  
+}
+
 # ----- Check for Missing Actual Data for Prior Week -----
 
 missing_actual_data <- function(loc) {
@@ -354,7 +399,7 @@ descriptor <- function(loc) {
       if (act_loc$observation > ens_loc$median) { 
         return('<strong style = "color: darkgreen;">DECREASE</strong>')
       } else if (act_loc$observation < ens_loc$median) { 
-        return('<strong style = "color: red;">INCREASE</strong>')
+        return('<strong style = "color: darkred;">INCREASE</strong>')
       } else {
         return(paste0("remain ",'<strong style = "color: black;">STABLE</strong>')) 
         }
@@ -371,11 +416,44 @@ descriptor <- function(loc) {
       if ((act_loc$observation - ens_loc$median) > 1) { 
         return(paste0('<strong style = "color: darkgreen;">DECREASE</strong>', " (> 1.0 percentage point change) "))
       } else if ((act_loc$observation - ens_loc$median) < -1) { 
-        return(paste0('<strong style = "color: red;">INCREASE</strong>', " (> 1.0 percentage point change) "))
+        return(paste0('<strong style = "color: darkred;">INCREASE</strong>', " (> 1.0 percentage point change) "))
       } else {
         return(paste0("remain ",'<strong style = "color: black;">STABLE</strong>', " (< 1.0 percentage point change) ")) 
       }
     }
   }
+}
+
+# ====================================================
+# Functions for Historical Data & Flu Burden
+# Classification
+# ====================================================
+
+create_historical_seasons <- function(target_df, reference_date) {
+  current_season_year <- if (month(reference_date) >= 8) year(reference_date) else year(reference_date) - 1
+  
+  # Add season info to target data
+  target_with_season <- target_df |>
+    mutate(
+      season_year = if_else(month(target_end_date) >= 8,
+                            year(target_end_date),
+                            year(target_end_date) - 1),
+      # Calculate days since Aug 1 of season year for alignment
+      season_start = as.Date(paste0(season_year, "-08-01")),
+      day_of_season = as.numeric(target_end_date - season_start)
+    )
+  
+  # Get past seasons (exclude current season)
+  past_seasons <- target_with_season |>
+    dplyr::filter(season_year < current_season_year) |>
+    mutate(
+      # Shift dates to align with current season
+      current_season_start = as.Date(paste0(current_season_year, "-08-01")),
+      aligned_date = current_season_start + day_of_season,
+      season_label = paste0(season_year, "/", (season_year + 1) %% 100),
+      mmwr_week = MMWRweek(target_end_date)$MMWRweek
+    )
+  
+  return(past_seasons)
 }
 
