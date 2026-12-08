@@ -218,9 +218,27 @@ hub_forecast_link <- function(loc){
     my_loc <- loc
   }
   
+  # RespiLens Dashboard Link -----
+  
+  # construct location path (abbreviation + metro)
+  
+  state_abb <- locations[locations$location == loc,]$state_abb
+  
+  if(str_to_upper(loc) == locations[locations$location == loc,]$state) {
+    
+    loc_path <- str_c(state_abb,"?dates=")
+    
+  } else {
+    
+    loc_path <- str_c(state_abb,"_",my_loc,"?dates=")
+    
+  }
+  
+  link_to_hub <- str_c("https://www.respilens.com/forecasts/flu-metrocast/",loc_path,reference_date)
+  
   # MetroCast Hub Dashboard Link 2026 - 2027 (not yet available) -----
   
-  link_to_hub <- str_c("https://reichlab.io/metrocast-dashboard/forecast.html?as_of=2026-05-23&interval=95%25&target_var=ILI+ED+visits+pct&xaxis_range=2025-08-01&xaxis_range=2026-07-01&yaxis_range=-0.025534476797291927&yaxis_range=11.61187023562091&model=epiENGAGE-ensemble_mean&location=nyc")
+  # link_to_hub <- str_c("https://reichlab.io/metrocast-dashboard/forecast.html?as_of=2026-05-23&interval=95%25&target_var=ILI+ED+visits+pct&xaxis_range=2025-08-01&xaxis_range=2026-07-01&yaxis_range=-0.025534476797291927&yaxis_range=11.61187023562091&model=epiENGAGE-ensemble_mean&location=nyc")
   
   # MetroCast Hub Dashboard Link 2025 - 2026 -----
   # link_to_hub <- str_c("https://reichlab.io/metrocast-dashboard/forecast.html?as_of=",reference_date,"&interval=80%25&target_var=Flu+ED+visits+pct&xaxis_range=2025-08-01&xaxis_range=2026-07-01&model=epiENGAGE-ensemble_mean&location=",str_to_lower(my_loc))
