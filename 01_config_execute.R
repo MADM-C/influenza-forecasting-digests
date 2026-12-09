@@ -26,8 +26,9 @@ source("02_functions_packages.R")
 # ----- Set Season/Date Information -----
 
 # Update Date for File Pulls
-current_date <- Sys.Date()
+current_date <- as.Date("2026/11/06")#Sys.Date()
 reference_date <- get_reference_date(current_date)
+current_mmwr <- MMWRweek(reference_date)$MMWRweek
 
 # Set start and end dates based on Flu MetroCast Hub specified season
 season_start <- as.Date("2026/10/01")
@@ -145,8 +146,11 @@ emails <- "testemail@test.com"
 data_ext_key <- Sys.getenv("TEST_DATA_EXTENSION_KEY")
 source("08_salesforce_update_records.R")
 
+# ----- Send TEST email to MADMC -----
+source("09_salesforce_test_email.R")
+
 # ----- Upset ALL Subscriber Info to SMC -----
 
-emails <- names(email_list)
-data_ext_key <- Sys.getenv("DATA_EXTENSION_KEY")
-source("08_salesforce_update_records.R")
+# emails <- names(email_list)
+# data_ext_key <- Sys.getenv("DATA_EXTENSION_KEY")
+# source("08_salesforce_update_records.R")
