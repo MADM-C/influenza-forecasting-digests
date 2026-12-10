@@ -140,16 +140,18 @@ for (email_key in names(email_list)) {
 
 source("07_salesforce_auth.R")
 
-# ----- Upset TEST info to SMC -----
+# ----- Upsert TEST info to SMC -----
 
 emails <- "testemail@test.com"
 data_ext_key <- Sys.getenv("TEST_DATA_EXTENSION_KEY")
 source("08_salesforce_update_records.R")
 
-# ----- Send TEST email to MADMC -----
+# ----- Send TEST email to MADMC for Review -----
 source("09_salesforce_test_email.R")
 
-# ----- Upset ALL Subscriber Info to SMC -----
+# Note: conduct manual review of the content before upsertting all subscriber data
+
+# ----- Upsert ALL Subscriber Info to SMC -----
 
 # emails <- names(email_list)
 # data_ext_key <- Sys.getenv("DATA_EXTENSION_KEY")

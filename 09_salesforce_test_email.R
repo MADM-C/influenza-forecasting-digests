@@ -30,12 +30,14 @@ payload <- list(
   )
 )
 
+# make API request
 response <- request(endpoint) |>
   req_auth_bearer_token(access_token) |>
   req_body_json(payload) |>
   req_error(is_error = \(resp) FALSE) |>
   req_perform()
 
+# print out and parse the error message
 if (resp_status(response) >= 400) {
   print(resp_body_json(response))
 }
