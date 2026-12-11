@@ -48,7 +48,8 @@ survey_data <- survey_data_raw |>
                                     paste0(organization_type_7_text),
                                     paste0(organization_type)),
          organization_name = ifelse(is.na(organization_name), "Not Provided", paste0(organization_name))) |> 
-  select(-organization_type_7_text)
+  select(-c(q24,organization_type_7_text)) |> 
+  dplyr::filter(!is.na(email_address))
 
 # ----- Fix Names for North Carolina, Utah, NYC, Oregon -----
 survey_data_fixed_names <- survey_data |> 
@@ -90,20 +91,3 @@ survey_clean[7:22] <- lapply(survey_clean[7:22], clean_kebab)
 survey_clean <- survey_clean |> unite(col = my_metros, c(8:22), sep = ",", remove = TRUE)
 # remove extra punctuation for NA values
 survey_clean$my_metros <- survey_clean$my_metros |> str_replace_all(",+", ",") |> str_replace_all("^,|,$", "")
-
-# metro areas not available in 2025 - 2026  ------------------------------------
-# terms <- c("nyc", "new-york", "bear-river", "central", "davis", 
-#            "salt-lake", "san-juan", "southeast", "southwest", 
-#            "summit", "tooele", "tri-county", "utah-county", 
-#            "wasatch", "weber-morgan")
-# 
-# # Combine terms into an OR regex pattern with word boundaries
-# pattern <- regex(paste0("\\b(", paste(terms, collapse = "|"), ")\\b"), ignore_case = TRUE)
-# 
-# # Clean text vector
-# survey_clean$my_metros <- survey_clean$my_metros %>%
-#   str_remove_all(pattern) %>%
-#   str_replace_all("-+", "-") %>%     # Clean double hyphens (e.g. term--other)
-#   str_squish() |>
-#   str_replace_all(",+", ",") |> 
-#   str_replace_all("^,|,$", "")

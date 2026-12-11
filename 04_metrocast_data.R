@@ -18,7 +18,8 @@ blank_template <- list(
   details = NULL,
   plot = NULL,
   current_week = NULL,
-  four_week = NULL
+  four_week = NULL,
+  percentiles = NULL
 )
 
 location_list <- setNames(replicate(length(locations$location), blank_template, simplify = FALSE),
@@ -41,7 +42,10 @@ actual_all <- getURL(latest_data_url) |>
   dplyr::filter(location %in% locations$location,
                 target %in% c("Flu ED visits pct","Flu hosp admits")) |>
   mutate(target_end_date = as.Date(target_end_date)) |> 
-  dplyr::filter(target_end_date >= season_start)
+  dplyr::filter(target_end_date >= season_start) |> filter(target_end_date < reference_date) # use this for creating old version
+
+# read in RDS file with historical percentiles for location, mmwr week
+historic_percentiles <- readRDS("00_historic_percentiles")
 
 # ----- Other Values used in Loop -----
 # task ids for summarizing ensemble data
@@ -55,6 +59,10 @@ for (loc in names(location_list)) {
   
   # add in the location details (name, abbreviation)
   location_list[[loc]]$details <- locations |> 
+    dplyr::filter(location == loc)
+  
+  # add in the percentiles for the location and current MMWR
+  location_list[[loc]]$percentiles <- historic_percentiles |> 
     dplyr::filter(location == loc)
   
   # populate ensemble data & summarize for each location in location_list
@@ -96,4 +104,4 @@ for (loc in names(location_list)) {
 }
 
 # remove full data files from environment
-rm(ensemble_all, actual_all)
+rm(ensemble_all, actual_all, historic_percentiles)

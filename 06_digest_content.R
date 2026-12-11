@@ -28,30 +28,26 @@ for (loc in names(location_list)) {
   
   # ----- current week -----
   
-  # burden will need to be turned into a function once a method is determined
-  current_burden <- "TBD"
-  burden_color <- "darkgreen"
+  current_activity <- flu_activity(loc, time_horizon = "current")
+  activity_color <- flu_activity_color(current_activity)
   
   current_week <- loc_current_week(loc)
   forecast_link <- hub_forecast_link(loc)
   # store only the interpretation text in the list
   location_list[[loc]]$current_week <- paste0("- ","<strong>","This week's ",paste0('<a href = "',forecast_link,'">forecast</a>'),
              ": ","</strong>",
-             "Forecasted influenza burden for this week is ",
-             paste0('<strong style = "color: ',burden_color,';">',current_burden,'</strong>'),
-             " based on data from previous seasons. ",
              current_week,
              ifelse(metric(loc) == "Influenza hospital admissions", " hospital admissions", " of ED visits"),
-             " are forecasted to be due to influenza the week ending ", 
-             paste(fmt_date(reference_date)),".","\n\n")
+             " are forecasted to be due to influenza by ",
+             paste(fmt_date(reference_date)),".",
+             "\n\n")
 
   
   # ----- 4wk outlook -----
   trend <- descriptor(loc)
-  trend_color <- "black"
   
-  outlook_burden <- "TBD"
-  burden_color <- "darkgreen"
+  outlook_activity <- flu_activity(loc, time_horizon = "forecasted4wk")
+  activity_color <- flu_activity_color(outlook_activity)
   
   prior_week <- loc_week_prior(loc)
   forecasted4wk <- loc_4wk_outlook(loc)
@@ -65,10 +61,11 @@ for (loc in names(location_list)) {
                                            prior_week,
                                            " to a predicted ",
                                            forecasted4wk,
-                                           " and burden will be ",
-                                           paste0('<strong style = "color:',burden_color,';">',outlook_burden,'</strong>'),
-                                           " by the week ending ",
+                                           " by ",
                                            paste0(fmt_date(reference_date + 21)),
-                                           ".","\n\n")
+                                           ". Overall flu activity is expected to be ",
+                                           paste0('<strong style = "color:', activity_color,';">',outlook_activity,'</strong>'),
+                                           ".",
+                                           "\n\n")
 }
 
