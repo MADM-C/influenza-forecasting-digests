@@ -42,7 +42,7 @@ actual_all <- getURL(latest_data_url) |>
   dplyr::filter(location %in% locations$location,
                 target %in% c("Flu ED visits pct","Flu hosp admits")) |>
   mutate(target_end_date = as.Date(target_end_date)) |> 
-  dplyr::filter(target_end_date >= season_start)
+  dplyr::filter(target_end_date >= season_start) |> filter(target_end_date < reference_date) # use this for creating old version
 
 # read in RDS file with historical percentiles for location, mmwr week
 historic_percentiles <- readRDS("00_historic_percentiles")
@@ -63,7 +63,7 @@ for (loc in names(location_list)) {
   
   # add in the percentiles for the location and current MMWR
   location_list[[loc]]$percentiles <- historic_percentiles |> 
-    dplyr::filter(location == loc, mmwr_week == current_mmwr)
+    dplyr::filter(location == loc)
   
   # populate ensemble data & summarize for each location in location_list
   location_list[[loc]]$ensemble <- ensemble_all |>

@@ -39,5 +39,5 @@ digests/*
 # Force Git to track the hidden placeholder file inside it
 !output/.gitkeep
 .secrets
-# don't add RDS file with historic percentiles yet
+# don't add RDS file with historic data
 00_historic_percentiles

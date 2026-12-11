@@ -21,7 +21,7 @@ p_load("tidyverse", "htmltools", "RCurl", "janitor", "data.table",
 
 locations <- getURL("https://raw.githubusercontent.com/reichlab/flu-metrocast/refs/heads/main/auxiliary-data/locations.csv") |>
   read_csv() |> 
-  dplyr::select(location, state, state_abb, location_name, hsa_counties)
+  dplyr::select(location, state, state_abb, location_name, hsa_counties, population)
 
 # clean location names
 
@@ -44,7 +44,6 @@ locations <- locations |>
     
   ))
   
-
 # ====================================================
 # Functions for Qualtrics Survey Data
 # ====================================================
@@ -145,7 +144,7 @@ ggplot() +
     data = location_list[[loc]]$ensemble,
     aes(
       x = target_end_date, ymin = q10, ymax = q90,
-      group = reference_date, fill = "80% Prediction Interval"
+      group = reference_date, fill = "Range"
     ),
     alpha = 0.12
   ) +
@@ -181,7 +180,7 @@ ggplot() +
                      values = c("Observed" = "#023743FF", "Forecasted Median" = "#D95F02")
   ) +
   scale_fill_manual(NULL,
-                    values = c("80% Prediction Interval" = "#D95F02")
+                    values = c("Range" = "#D95F02")
   ) +
   scale_x_date(
     limits = c(season_start, season_end),
@@ -264,20 +263,20 @@ loc_current_week <- function(loc) {
     int_lower <- round(ens_loc$q10, 0)
     int_upper <- round(ens_loc$q90, 0)
     
-    return(paste0(median," (80% Prediction Interval: ",int_lower," - ",int_upper,")"))
+    return(paste0(median," (range*: ",int_lower," - ",int_upper,")"))
   } else {
     
     median <- round(ens_loc$median, 2)
     int_lower <- round(ens_loc$q10,2)
     int_upper <- round(ens_loc$q90,2)
     
-    return(paste0(median, "% ", "(80% Prediction Interval: ",int_lower," - ",int_upper,"%)")) 
+    return(paste0(median, "% ", "(range*: ",int_lower," - ",int_upper,"%)")) 
   }
 }
 
-# ----- Flu Burden -----
+# ----- Flu Activity -----
 
-flu_burden <- function(loc, time_horizon) {
+flu_activity <- function(loc, time_horizon) {
   if (metric(loc) == "Influenza hospital admissions") {
     return("TBD")
   }
@@ -291,20 +290,20 @@ flu_burden <- function(loc, time_horizon) {
   pct <- location_list[[loc]]$percentiles
   
   # map values to threshold bins
-  levels <- c("LOW", "MODERATE", "HIGH")
+  levels <- c("low", "moderate", "high")
   levels[findInterval(ens_median, c(pct$q50, pct$q90)) + 1]
 }
 
-# ------ Flu Burden Color -----
+# ------ Flu activity Color -----
 
-flu_burden_color <- function(flu_burden) {
+flu_activity_color <- function(flu_activity) {
   colors <- c(
-    "LOW" = "darkgreen",
-    "MODERATE" = "#D95F02",
-    "HIGH" = "darkred"
+    "low" = "darkgreen",
+    "moderate" = "#D95F02",
+    "high" = "darkred"
   )
   
-  unname(colors[flu_burden])
+  unname(colors[flu_activity])
 }
 
 # ---- Historic Median for Location, Week -----
@@ -344,7 +343,7 @@ loc_week_prior <- function(loc) {
       dplyr::filter(target_end_date == (reference_date - 14)) |> 
       mutate(observation = as.numeric(observation))
     
-    return(paste0(round(act_loc$observation, 2)," (actual data on ", fmt_date(reference_date - 14),")")) 
+    return(paste0(round(act_loc$observation, 2)," on ", fmt_date(reference_date - 14))) 
     
   } else {
     
@@ -352,7 +351,7 @@ loc_week_prior <- function(loc) {
       dplyr::filter(target_end_date == (reference_date - 7)) |> 
       mutate(observation = as.numeric(observation))
     
-    return(paste0(round(act_loc$observation, 2),"% (actual data on ", fmt_date(reference_date - 7),")")) 
+    return(paste0(round(act_loc$observation, 2),"% on ", fmt_date(reference_date - 7))) 
   }
 }
 
@@ -369,14 +368,14 @@ loc_4wk_outlook <- function(loc) {
     int_lower <- round(ens_loc$q10, 0)
     int_upper <- round(ens_loc$q90, 0)
   
-    return(paste0(median, " (80% Prediction Interval: ", int_lower," - ",int_upper,")"))
+    return(paste0(median, " (range*: ", int_lower," - ",int_upper,")"))
     
   } else {
     median <- round(ens_loc$median, 2)
     int_lower <- round(ens_loc$q10, 2)
     int_upper <- round(ens_loc$q90, 2)
     
-    return(paste0(median,"% ", "(80% Prediction Interval: ", int_lower," - ",int_upper,"%)"))
+    return(paste0(median,"% ", "(range*: ", int_lower," - ",int_upper,"%)"))
   }
 }
 
@@ -397,11 +396,11 @@ descriptor <- function(loc) {
     } else {
       
       if (act_loc$observation > ens_loc$median) { 
-        return('<strong style = "color: darkgreen;">DECREASE</strong>')
+        return('<strong style = "color: darkgreen;">decrease</strong>')
       } else if (act_loc$observation < ens_loc$median) { 
-        return('<strong style = "color: darkred;">INCREASE</strong>')
+        return('<strong style = "color: darkred;">increase</strong>')
       } else {
-        return(paste0("remain ",'<strong style = "color: black;">STABLE</strong>')) 
+        return(paste0("remain ",'<strong style = "color: black;">relatively stable</strong>')) 
         }
       }
     } else {
@@ -414,18 +413,18 @@ descriptor <- function(loc) {
       return(NA)
     } else {
       if ((act_loc$observation - ens_loc$median) > 1) { 
-        return(paste0('<strong style = "color: darkgreen;">DECREASE</strong>', " (> 1.0 percentage point change) "))
+        return(paste0('<strong style = "color: darkgreen;">decrease</strong>'))
       } else if ((act_loc$observation - ens_loc$median) < -1) { 
-        return(paste0('<strong style = "color: darkred;">INCREASE</strong>', " (> 1.0 percentage point change) "))
+        return(paste0('<strong style = "color: darkred;">increase</strong>'))
       } else {
-        return(paste0("remain ",'<strong style = "color: black;">STABLE</strong>', " (< 1.0 percentage point change) ")) 
+        return(paste0("remain ",'<strong style = "color: black;">relatively stable</strong>')) 
       }
     }
   }
 }
 
 # ====================================================
-# Functions for Historical Data & Flu Burden
+# Functions for Historical Data & Flu activity
 # Classification
 # ====================================================
 

@@ -26,7 +26,7 @@ source("02_functions_packages.R")
 # ----- Set Season/Date Information -----
 
 # Update Date for File Pulls
-current_date <- as.Date("2026/11/06")#Sys.Date()
+current_date <- as.Date("2026/12/03")#Sys.Date()
 reference_date <- get_reference_date(current_date)
 current_mmwr <- MMWRweek(reference_date)$MMWRweek
 
