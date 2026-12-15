@@ -11,6 +11,7 @@
 # added to the data extension
 
 rest_base_url <- Sys.getenv("REST_BASE_URL")
+data_ext_key <- Sys.getenv("SOURCE_DATA_EXTENSION_KEY")
 
 # ----- Construct payload with subscriber info from Qualtrics -----
 
@@ -31,7 +32,8 @@ payload <- lapply(emails, function(email) {
       orgtype = subscriber_info[["organization_type"]][1],
       orgname = subscriber_info[["organization_name"]][1],
       CustomHTML = subscriber_info[["digest_html"]][1],
-      referencedate = subscriber_info[["reference_date"]][1]
+      referencedate = subscriber_info[["reference_date"]][1],
+      isTest = test_mode
     )
   )
 })
