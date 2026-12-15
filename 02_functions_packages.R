@@ -143,7 +143,7 @@ ggplot() +
   geom_ribbon(
     data = location_list[[loc]]$ensemble,
     aes(
-      x = target_end_date, ymin = q10, ymax = q90,
+      x = target_end_date, ymin = q25, ymax = q75,
       group = reference_date, fill = "Range"
     ),
     alpha = 0.12
@@ -260,15 +260,15 @@ loc_current_week <- function(loc) {
     
     # round forecasted hospital admits to nearest whole number (California)
     median <- round(ens_loc$median, 0)
-    int_lower <- round(ens_loc$q10, 0)
-    int_upper <- round(ens_loc$q90, 0)
+    int_lower <- round(ens_loc$q25, 0)
+    int_upper <- round(ens_loc$q75, 0)
     
     return(paste0(median," (range*: ",int_lower," - ",int_upper,")"))
   } else {
     
     median <- round(ens_loc$median, 2)
-    int_lower <- round(ens_loc$q10,2)
-    int_upper <- round(ens_loc$q90,2)
+    int_lower <- round(ens_loc$q25, 2)
+    int_upper <- round(ens_loc$q75, 2)
     
     return(paste0(median, "% ", "(range*: ",int_lower," - ",int_upper,"%)")) 
   }
@@ -365,15 +365,15 @@ loc_4wk_outlook <- function(loc) {
     
     # round forecasted hospital admits to the nearest whole number
     median <- round(ens_loc$median, 0)
-    int_lower <- round(ens_loc$q10, 0)
-    int_upper <- round(ens_loc$q90, 0)
+    int_lower <- round(ens_loc$q25, 0)
+    int_upper <- round(ens_loc$q75, 0)
   
     return(paste0(median, " (range*: ", int_lower," - ",int_upper,")"))
     
   } else {
     median <- round(ens_loc$median, 2)
-    int_lower <- round(ens_loc$q10, 2)
-    int_upper <- round(ens_loc$q90, 2)
+    int_lower <- round(ens_loc$q25, 2)
+    int_upper <- round(ens_loc$q75, 2)
     
     return(paste0(median,"% ", "(range*: ", int_lower," - ",int_upper,"%)"))
   }
