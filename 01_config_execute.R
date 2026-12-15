@@ -140,15 +140,15 @@ for (email_key in names(email_list)) {
 
 source("07_salesforce_auth.R")
 
-# ----- Test Digest & SMC Workflow -----
+# ----- Test Data Extension Upsert & SMC Workflow -----
 
 test_mode <- TRUE
-emails <- "wiita036@umn.edu"
+emails <- c("madmc@umn.edu","wiita036@umn.edu")
 
 source("08_salesforce_update_records.R")
 source("09_salesforce_trigger_email.R")
 
-# ----- Final Digest Upsert & Execute SMC Workflow -----
+# ----- Full Data Extension Upsert & Execute SMC Workflow -----
 
 test_mode <- FALSE
 emails <- names(email_list)
