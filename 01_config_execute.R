@@ -43,7 +43,7 @@ email_df <- survey_clean |>
   slice_tail(n = 1) |> 
   # add empty item in list to insert the HTML for the digest 
   mutate(digest_html = NA,
-         reference_date = reference_date) 
+         reference_date = fmt_date(reference_date)) 
   
 # convert data frame into a list with email as the sub-list name
 email_list <- split(email_df, email_df$email_address)
@@ -140,19 +140,19 @@ for (email_key in names(email_list)) {
 
 source("07_salesforce_auth.R")
 
-# ----- Upsert TEST info to SMC -----
+# ----- Test Data Extension Upsert & SMC Workflow -----
 
-emails <- "testemail@test.com"
-data_ext_key <- Sys.getenv("TEST_DATA_EXTENSION_KEY")
+test_mode <- TRUE
+emails <- c("madmc@umn.edu","wiita036@umn.edu")
+
 source("08_salesforce_update_records.R")
+source("09_salesforce_trigger_email.R")
 
-# ----- Send TEST email to MADMC for Review -----
-source("09_salesforce_test_email.R")
+# ----- Full Data Extension Upsert & Execute SMC Workflow -----
 
-# Note: conduct manual review of the content before upsertting all subscriber data
+test_mode <- FALSE
+emails <- names(email_list)
 
-# ----- Upsert ALL Subscriber Info to SMC -----
+source("08_salesforce_update_records.R")
+source("09_salesforce_trigger_email.R")
 
-# emails <- names(email_list)
-# data_ext_key <- Sys.getenv("DATA_EXTENSION_KEY")
-# source("08_salesforce_update_records.R")
