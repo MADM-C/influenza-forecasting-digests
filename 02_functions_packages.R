@@ -135,6 +135,23 @@ metric <- function(loc) {
   return(metric)
 }
 
+# ----- Define Y axis Limits for Plots -----
+
+y_limit <- function(loc) {
+  
+ if(any(location_list[[loc]]$ensemble$q75) > 10) {
+   
+   ymax <- ceiling(max(location_list[[loc]]$ensemble$q75))
+ }
+  
+  else {
+    ymax <- 10
+  }
+  
+  return(ymax)
+
+}
+
 # ----- Create Forecast Plot w/Prediction Interval -----
 
 make_static_plot <- function(loc) {
@@ -144,7 +161,7 @@ ggplot() +
     data = location_list[[loc]]$ensemble,
     aes(
       x = target_end_date, ymin = q25, ymax = q75,
-      group = reference_date, fill = "Range"
+      group = reference_date, fill = "Range (50% Interval)"
     ),
     alpha = 0.12
   ) +
@@ -180,7 +197,7 @@ ggplot() +
                      values = c("Observed" = "#023743FF", "Forecasted Median" = "#D95F02")
   ) +
   scale_fill_manual(NULL,
-                    values = c("Range" = "#D95F02")
+                    values = c("Range (50% Interval)" = "#D95F02")
   ) +
   scale_x_date(
     limits = c(season_start, season_end),
@@ -188,10 +205,11 @@ ggplot() +
   ) +
   scale_y_continuous(labels = ifelse(metric(loc) == "Influenza hospital admissions",
                                      scales::label_number(big.mark = ","),
-                                     scales::label_number(suffix = "%"))) +
+                                     scales::label_number(suffix = "%")),
+                     limits = c(0, y_limit(loc))) +
   labs(
     title = paste(
-      "Forecasts of", metric(loc),"in\n",
+      "Forecasted", metric(loc),"in\n",
       location_list[[loc]]$details$location_name_mod, "as of", fmt_date(reference_date)),
     x = NULL,
     y = metric(loc)
@@ -266,11 +284,11 @@ loc_current_week <- function(loc) {
     return(paste0(median," (range*: ",int_lower," - ",int_upper,")"))
   } else {
     
-    median <- round(ens_loc$median, 2)
-    int_lower <- round(ens_loc$q25, 2)
-    int_upper <- round(ens_loc$q75, 2)
+    median <- sprintf("%.1f", round(ens_loc$median, 1))
+    int_lower <- sprintf("%.1f", round(ens_loc$q25, 1))
+    int_upper <- sprintf("%.1f", round(ens_loc$q75, 1))
     
-    return(paste0(median, "% ", "(range*: ",int_lower," - ",int_upper,"%)")) 
+    return(paste0(median, "% ", "(range: ",int_lower," - ",int_upper,"%)")) 
   }
 }
 
@@ -371,11 +389,11 @@ loc_4wk_outlook <- function(loc) {
     return(paste0(median, " (range*: ", int_lower," - ",int_upper,")"))
     
   } else {
-    median <- round(ens_loc$median, 2)
-    int_lower <- round(ens_loc$q25, 2)
-    int_upper <- round(ens_loc$q75, 2)
+    median <- sprintf("%.1f", round(ens_loc$median, 1))
+    int_lower <- sprintf("%.1f", round(ens_loc$q25, 1))
+    int_upper <- sprintf("%.1f", round(ens_loc$q75, 1))
     
-    return(paste0(median,"% ", "(range*: ", int_lower," - ",int_upper,"%)"))
+    return(paste0(median,"% ", "(range: ", int_lower," - ",int_upper,"%)"))
   }
 }
 
