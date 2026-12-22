@@ -15,7 +15,7 @@ if (!require("pacman")) install.packages("pacman")
 library(pacman)
 
 p_load("tidyverse", "htmltools", "RCurl", "janitor", "data.table",
-       "qualtRics", "usethis", "arrow","httr2","jsonlite","MMWRweek")
+       "qualtRics", "usethis", "arrow","httr2","jsonlite","MMWRweek","gert")
 
 # ----- Load Location Data -----
 

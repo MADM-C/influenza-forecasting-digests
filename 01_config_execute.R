@@ -5,8 +5,7 @@
 #
 # ==========================
 
-# This is the only script that needs to be run directly to update the metrocast
-# digests with current data based on subscriber preferences.
+# Run this script to update the metrocast digests with current data based on subscriber preferences.
 
 # Overview of Steps: 
 #   - Set the start and end date for the current flu season
@@ -34,6 +33,12 @@ current_mmwr <- MMWRweek(reference_date)$MMWRweek
 season_start <- as.Date("2026/10/01")
 season_end   <- as.Date("2027/06/30")
 
+# ----- Create and Switch to New GitHub Branch -----
+
+git_branch_create(paste0("digest-",reference_date), checkout = TRUE)
+
+git_push(remote = "origin", set_upstream = TRUE)
+
 # ----- Qualtrics -----
 source("03_qualtrics.R")
 
@@ -52,6 +57,16 @@ email_list <- split(email_df, email_df$email_address)
 source("04_metrocast_data.R")
 
 source("06_digest_content.R")
+
+# ----- CHECK!! did you merge updated digest content? -----
+
+proceed <- readline(prompt = "Did you merge the updated digest content to the GitHub? (y/n): ")
+
+if (tolower(proceed) != "y") {
+  stop("GitHub has not been updated with new content.")
+}
+
+print("Running the rest of the code...")
 
 # ----- Create a custom report for each respondent -----
 
@@ -147,6 +162,17 @@ emails <- c("madmc@umn.edu","wiita036@umn.edu")
 
 source("08_salesforce_update_records.R")
 source("09_salesforce_trigger_email.R")
+
+
+# ----- CHECK! Were test emails formatted properly? ------
+
+proceed <- readline(prompt = "Were the test emails formatted properly?(y/n): ")
+
+if (tolower(proceed) != "y") {
+  stop("Emails were not formatted properly. Make fixes as needed.")
+}
+
+print("Running the rest of the code...")
 
 # ----- Full Data Extension Upsert & Execute SMC Workflow -----
 
