@@ -130,7 +130,7 @@ metric <- function(loc) {
                  "los-angeles","rural-north","southern-california")) {
     metric <- "Influenza hospital admissions"
   } else {
-    metric <- "Percentage of ED visits due to influenza"
+    metric <- "Percentage of ED Visits Due to Influenza"
   }
   return(metric)
 }
@@ -139,7 +139,7 @@ metric <- function(loc) {
 
 y_limit <- function(loc) {
   
- if(any(location_list[[loc]]$ensemble$q75) > 10) {
+ if(any(location_list[[loc]]$ensemble$q75 > 10)) {
    
    ymax <- ceiling(max(location_list[[loc]]$ensemble$q75))
  }
@@ -200,7 +200,7 @@ ggplot() +
                     values = c("Range (50% Interval)" = "#D95F02")
   ) +
   scale_x_date(
-    limits = c(season_start, season_end),
+    limits = c(season_start, as.Date("2027/04/30")),
     date_breaks = "1 month", date_labels = "%b %Y"
   ) +
   scale_y_continuous(labels = ifelse(metric(loc) == "Influenza hospital admissions",
@@ -212,7 +212,7 @@ ggplot() +
       "Forecasted", metric(loc),"in\n",
       location_list[[loc]]$details$location_name_mod, "as of", fmt_date(reference_date)),
     x = NULL,
-    y = metric(loc)
+    y = paste("Forecasted",metric(loc))
   ) +
   theme_bw(base_size = 12) +
   theme(
